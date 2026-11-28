@@ -8,6 +8,7 @@ import { kbFor } from "./tax_kb.ts";
 import * as tax from "./tax.ts";
 import * as ue from "./ue.ts";
 import { HttpError, backupErrorText, backupProfile, decryptToken, restoreProfile, saveDriveTokens } from "./drive.ts";
+import { backfillDocuments, enrichExpense, matchExpense, planPaidScan, sha256Hex } from "./receipt_dupes.ts";
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -254,6 +255,9 @@ async function route(method: string, path: string, url: URL, req: Request, deps:
   }
   if (path.startsWith("/api/ue/")) return await ueRoute(method, path, url, req, deps);
   if (path.startsWith("/api/backups")) return await backupRoute(method, path, req, deps);
+  // Before the crud regex, or /api/expenses/check is treated as an expense id.
+  if (method === "POST" && path === "/api/expenses/check") return await checkExpense(req, deps);
+  if (method === "POST" && path === "/api/expenses/backfill") return await backfillExpenses(req, deps);
   const activate = path.match(/^\/api\/vehicles\/([^/]+)\/activate$/);
   if (activate && method === "POST") return await activateVehicle(activate[1], req, deps);
   const crud = path.match(/^\/api\/(trips|income|expenses|shifts|vehicles)(?:\/([^/]+))?$/);
@@ -516,10 +520,6 @@ async function scan(req: Request, deps: AppDeps): Promise<Response> {
   if (owner.user.is_demo) return json({ detail: "Demo accounts can't use this feature" }, 403);
   const gate = await requireEntitled(deps, owner);
   if (gate) return gate;
-  const limit = Number(envGet(deps, "AI_RATE_LIMIT") || "30");
-  if (await rateLimit(deps, `ai:${owner.profileId}`, limit)) return json({ detail: "Too many requests" }, 429);
-  const key = envGet(deps, "ANTHROPIC_API_KEY");
-  if (!key) return json({ detail: "AI is not configured on the server (ANTHROPIC_API_KEY missing)" }, 503);
   const body = await readJson(req);
   let img = String(body.image_base64 ?? "");
   if (img.length > 8_000_000) return json({ detail: "Receipt image is too large" }, 413);
@@ -530,7 +530,22 @@ async function scan(req: Request, deps: AppDeps): Promise<Response> {
     const mt = header.slice(5).split(";")[0];
     if (["image/jpeg", "image/png", "image/gif", "image/webp"].includes(mt)) media = mt;
   } else if (img.startsWith("iVBOR")) media = "image/png";
-  const system = "You are a receipt data extractor for an Australian gig-driver tax app. Extract fields from the receipt image and respond with ONLY a compact JSON object, no markdown, no prose. Schema: {\"amount\": number (total incl GST, no currency symbol), \"date\": \"YYYY-MM-DD\" (best guess, today if unclear), \"merchant\": string, \"gst\": number|null (the GST/tax amount printed on the invoice; null if the invoice shows NO GST), \"liters\": number|null (fuel volume in litres for FUEL receipts, e.g. 42.15; null for non-fuel), \"category\": one of \"fuel\",\"tolls\",\"vehicle\",\"phone\",\"other\"}. Map petrol/servo/gas -> fuel; car service/tyres/repairs/parts -> vehicle; toll/etoll/linkt -> tolls; telco/mobile/data -> phone; everything else -> other.";
+  // Exact file matches are decided before the paid vision call. A known photo
+  // does not use the rate limit or the API key.
+  const bytes = bytesFromBase64(img);
+  if (bytes) {
+    const rows = await expenseCandidates(deps, owner.profileId);
+    const plan = await planPaidScan(bytes, rows);
+    if (plan.skip) {
+      const match = (plan.duplicate.match ?? null) as Doc | null;
+      return json({ ...savedScanFields(match, rows), scan_skipped: true, duplicate: plan.duplicate });
+    }
+  }
+  const limit = Number(envGet(deps, "AI_RATE_LIMIT") || "30");
+  if (await rateLimit(deps, `ai:${owner.profileId}`, limit)) return json({ detail: "Too many requests" }, 429);
+  const key = envGet(deps, "ANTHROPIC_API_KEY");
+  if (!key) return json({ detail: "AI is not configured on the server (ANTHROPIC_API_KEY missing)" }, 503);
+  const system = "You are a receipt data extractor for an Australian gig-driver tax app. Extract fields from the receipt image and respond with ONLY a compact JSON object, no markdown, no prose. Schema: {\"amount\": number (total incl GST, no currency symbol), \"date\": \"YYYY-MM-DD\" (best guess, today if unclear), \"txn_time\": \"HH:MM\" or null (24-hour time printed on the receipt), \"merchant\": string, \"gst\": number|null (the GST/tax amount printed on the invoice; null if the invoice shows NO GST), \"liters\": number|null (fuel volume in litres for FUEL receipts, e.g. 42.15; null for non-fuel), \"receipt_number\": string|null (receipt, invoice or docket number), \"abn\": string|null (11-digit Australian Business Number printed on the receipt), \"card_last4\": string|null (last 4 card digits only), \"pump\": string|null (fuel pump number, null if it is not printed), \"category\": one of \"fuel\",\"tolls\",\"vehicle\",\"phone\",\"other\"}. Map petrol/servo/gas -> fuel; car service/tyres/repairs/parts -> vehicle; toll/etoll/linkt -> tolls; telco/mobile/data -> phone; everything else -> other.";
   const model = envGet(deps, "ANTHROPIC_VISION_MODEL") || envGet(deps, "ANTHROPIC_MODEL") || "claude-sonnet-4-6";
   const fetcher = deps.fetch ?? fetch;
   const r = await fetcher("https://api.anthropic.com/v1/messages", {
@@ -564,6 +579,8 @@ async function scan(req: Request, deps: AppDeps): Promise<Response> {
     const n = Number(v);
     return Number.isFinite(n) ? tax.pyRound(n, 2) : null;
   };
+  const txnRaw = scanText(parsed, "txn_time", 16);
+  const txnNorm = enrichExpense({ txn_time: txnRaw }).norm_time;
   return json({
     amount: parsed.amount ?? null,
     date: parsed.date || tax.iso(tax.taxToday()),
@@ -571,6 +588,12 @@ async function scan(req: Request, deps: AppDeps): Promise<Response> {
     category: cat,
     liters: numOr(parsed.liters, cat === "fuel"),
     gst: numOr(parsed.gst, true),
+    txn_time: typeof txnNorm === "string" ? txnNorm : null,
+    receipt_number: scanText(parsed, "receipt_number"),
+    abn: scanText(parsed, "abn", 20),
+    card_last4: scanText(parsed, "card_last4", 8),
+    pump: scanText(parsed, "pump", 16),
+    scan_skipped: false,
   });
 }
 
@@ -662,6 +685,273 @@ async function saveProfile(req: Request, deps: AppDeps): Promise<Response> {
   return json(next);
 }
 
+const RECEIPT_HASH_KEYS = [
+  "image_sha256", "image_dhash", "image_dhash_rots", "image_ahash", "image_ahash_rots",
+  "client_dhash", "client_dhash_rots", "client_ahash", "client_ahash_rots",
+] as const;
+
+const EXPENSE_EPHEMERAL = ["keep_with", "exclude_id", "image_base64", "duplicate", "duplicate_skipped", "_time_mins"];
+
+function scanText(data: Doc, key: string, limit = 80): string | null {
+  const value = data[key];
+  if (value == null) return null;
+  const text = String(value).trim();
+  return text ? text.slice(0, limit) : null;
+}
+
+function stripDataUrl(image: string): string {
+  const s = image.trim();
+  if (s.slice(0, 5).toLowerCase() === "data:" && s.includes(",") && s.indexOf(",") < 128) return s.split(",", 2)[1];
+  return s;
+}
+
+/** Python's b64decode(validate=False): pad and ignore whitespace. Null when the text is not base64. */
+function bytesFromBase64(b64: string): Uint8Array | null {
+  try {
+    const clean = b64.replace(/\s/g, "").replace(/-/g, "+").replace(/_/g, "/");
+    if (!clean) return null;
+    const pad = clean.length % 4 === 0 ? clean : clean + "=".repeat((4 - (clean.length % 4)) % 4);
+    const bin = atob(pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+function keepIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((x) => String(x ?? "")).filter(Boolean);
+}
+
+function rememberedKeepIds(existing: unknown, newId: string): string[] {
+  const ids: string[] = [];
+  if (Array.isArray(existing)) {
+    for (const item of existing) {
+      const s = item == null ? "" : String(item);
+      if (s && s !== newId && !ids.includes(s)) ids.push(s);
+    }
+  }
+  ids.push(newId);
+  return ids;
+}
+
+async function hashAndEnrich(doc: Doc, keepHashesWithoutImage: boolean): Promise<Doc> {
+  const image = typeof doc.receipt_image === "string" ? doc.receipt_image : "";
+  let sha: string | null = null;
+  if (image) {
+    const bytes = bytesFromBase64(stripDataUrl(image));
+    if (bytes) sha = await sha256Hex(bytes);
+  }
+  const out = enrichExpense(doc, sha ? { image_sha256: sha } : null);
+  if ((!image || !sha) && !keepHashesWithoutImage) {
+    for (const key of RECEIPT_HASH_KEYS) out[key] = null;
+  }
+  delete out._time_mins;
+  for (const key of EXPENSE_EPHEMERAL) delete out[key];
+  return out;
+}
+
+async function expenseCandidates(deps: AppDeps, profileId: string): Promise<Doc[]> {
+  const rows = await deps.db.expenses.find({ profile_id: profileId }).toList(2000);
+  return rows.map((d) => {
+    const copy: Doc = { ...d, has_receipt: Boolean(d.receipt_image) || Boolean(d.has_receipt) };
+    delete copy.receipt_image;
+    return copy;
+  });
+}
+
+function savedScanFields(match: Doc | null, rows: Doc[]): Doc {
+  const id = match?.id != null ? String(match.id) : "";
+  const saved = rows.find((r) => String(r.id ?? "") === id) ?? {};
+  const cats = ["fuel", "tolls", "vehicle", "phone", "other"];
+  const rawCat = String(saved.category ?? match?.category ?? "other");
+  const category = cats.includes(rawCat) ? rawCat : "other";
+  const txnNorm = enrichExpense({ txn_time: saved.txn_time ?? match?.txn_time ?? null }).norm_time;
+  return {
+    amount: saved.amount ?? match?.amount ?? null,
+    date: saved.date || match?.date || tax.iso(tax.taxToday()),
+    merchant: saved.merchant || match?.merchant || "",
+    category,
+    liters: saved.liters ?? null,
+    gst: saved.gst ?? null,
+    txn_time: typeof txnNorm === "string" ? txnNorm : null,
+    receipt_number: saved.receipt_number ?? null,
+    abn: saved.abn ?? null,
+    card_last4: saved.card_last4 ?? null,
+    pump: saved.pump ?? null,
+  };
+}
+
+type MatchReport = {
+  skipped?: boolean;
+  level: string | null;
+  reason?: string | null;
+  match?: Doc | null;
+};
+
+function attachDuplicate(stored: Doc, report: MatchReport): Doc {
+  const body: Doc = { ...stored };
+  delete body._time_mins;
+  if (report.level) {
+    body.duplicate = {
+      skipped: false,
+      level: report.level,
+      reason: report.reason ?? null,
+      distance: null,
+      match: report.match ?? null,
+    };
+  } else {
+    body.duplicate = null;
+    body.duplicate_skipped = Boolean(report.skipped);
+  }
+  return body;
+}
+
+async function rememberKeeps(deps: AppDeps, profileId: string, newId: string, otherIds: string[]): Promise<string[]> {
+  const linked: string[] = [];
+  for (const oid of otherIds) {
+    if (!oid || oid === newId || linked.includes(oid)) continue;
+    const other = await deps.db.expenses.findOne({ id: oid, profile_id: profileId });
+    if (!other) continue;
+    linked.push(oid);
+    await deps.db.expenses.updateOne(
+      { id: oid, profile_id: profileId },
+      { $set: { dupe_keep_with: rememberedKeepIds(other.dupe_keep_with, newId) } },
+    );
+  }
+  return linked;
+}
+
+function tooLarge(image: unknown): boolean {
+  return typeof image === "string" && image.length > 8_000_000;
+}
+
+async function createExpense(body: Doc, owner: Owner, deps: AppDeps): Promise<Response> {
+  const bad = checkPid(owner, body.profile_id);
+  if (bad) return bad;
+  if (tooLarge(body.receipt_image)) return json({ detail: "Receipt image is too large" }, 413);
+  const keepWith = keepIds(body.keep_with);
+  const doc: Doc = {
+    ...body,
+    id: body.id ?? crypto.randomUUID(),
+    profile_id: owner.profileId,
+    created_at: body.created_at ?? nowIso(deps),
+  };
+  const stored = await hashAndEnrich(doc, false);
+  let report = matchExpense(stored, await expenseCandidates(deps, owner.profileId), keepWith) as MatchReport;
+  await deps.db.expenses.insertOne(stored);
+  if (keepWith.length) {
+    const linked = await rememberKeeps(deps, owner.profileId, String(stored.id), keepWith);
+    if (linked.length) {
+      stored.dupe_keep_with = linked;
+      await deps.db.expenses.updateOne(
+        { id: stored.id, profile_id: owner.profileId },
+        { $set: { dupe_keep_with: linked } },
+      );
+      report = matchExpense(stored, await expenseCandidates(deps, owner.profileId), linked, String(stored.id)) as MatchReport;
+    }
+  }
+  return json(attachDuplicate(stored, report));
+}
+
+async function updateExpense(itemId: string, owner: Owner, req: Request, deps: AppDeps): Promise<Response> {
+  const existing = await deps.db.expenses.findOne({ id: itemId, profile_id: owner.profileId });
+  if (!existing) return json({ detail: "expenses not found" }, 404);
+  const body = await readJson(req);
+  const bad = checkPid(owner, body.profile_id);
+  if (bad) return bad;
+  if (tooLarge(body.receipt_image)) return json({ detail: "Receipt image is too large" }, 413);
+  const keepWith = keepIds(body.keep_with);
+  const merged: Doc = { ...existing, ...body, id: itemId, profile_id: owner.profileId };
+  const stored = await hashAndEnrich(merged, false);
+  stored.id = itemId;
+  stored.profile_id = owner.profileId;
+  await deps.db.expenses.updateOne({ id: itemId, profile_id: owner.profileId }, { $set: stored });
+  if (keepWith.length) {
+    const linked = await rememberKeeps(deps, owner.profileId, itemId, keepWith);
+    if (linked.length) {
+      const prev = Array.isArray(stored.dupe_keep_with) ? stored.dupe_keep_with.map(String) : [];
+      const mergedIds = [...prev];
+      for (const id of linked) if (!mergedIds.includes(id)) mergedIds.push(id);
+      stored.dupe_keep_with = mergedIds;
+      await deps.db.expenses.updateOne(
+        { id: itemId, profile_id: owner.profileId },
+        { $set: { dupe_keep_with: mergedIds } },
+      );
+    }
+  }
+  const report = matchExpense(
+    stored, await expenseCandidates(deps, owner.profileId), keepWith, itemId,
+  ) as MatchReport;
+  return json(attachDuplicate(stored, report));
+}
+
+async function checkExpense(req: Request, deps: AppDeps): Promise<Response> {
+  const owner = await currentUser(deps, req);
+  if (!isOwner(owner)) return owner;
+  const gate = await requireEntitled(deps, owner);
+  if (gate) return gate;
+  const body = await readJson(req);
+  const bad = checkPid(owner, body.profile_id);
+  if (bad) return bad;
+  const data: Doc = { ...body, profile_id: owner.profileId };
+  if (typeof data.image_base64 === "string" && !data.receipt_image) data.receipt_image = data.image_base64;
+  if (tooLarge(data.receipt_image)) return json({ detail: "Receipt image is too large" }, 413);
+  const prepared = await hashAndEnrich(data, true);
+  const exclude = data.exclude_id != null && data.exclude_id !== "" ? String(data.exclude_id) : undefined;
+  const report = matchExpense(
+    prepared, await expenseCandidates(deps, owner.profileId), keepIds(data.keep_with), exclude,
+  ) as MatchReport;
+  const duplicate = report.level
+    ? { skipped: false, level: report.level, reason: report.reason ?? null, distance: null, match: report.match ?? null }
+    : null;
+  return json({
+    skipped: Boolean(report.skipped),
+    level: report.level,
+    reason: report.reason ?? null,
+    distance: null,
+    match: duplicate ? duplicate.match : null,
+    duplicate,
+    candidate: {
+      image_sha256: prepared.image_sha256 ?? null,
+      image_dhash: prepared.image_dhash ?? null,
+      image_ahash: prepared.image_ahash ?? null,
+      image_dhash_rots: prepared.image_dhash_rots ?? null,
+      image_ahash_rots: prepared.image_ahash_rots ?? null,
+    },
+  });
+}
+
+async function backfillExpenses(req: Request, deps: AppDeps): Promise<Response> {
+  const owner = await currentUser(deps, req);
+  if (!isOwner(owner)) return owner;
+  const gate = await requireEntitled(deps, owner);
+  if (gate) return gate;
+  const docs = await deps.db.expenses.find({ profile_id: owner.profileId }).toList(5000);
+  const result = backfillDocuments(docs);
+  let changed = 0;
+  for (let i = 0; i < result.documents.length; i++) {
+    const base = result.documents[i];
+    const stored: Doc = { ...base };
+    delete stored._time_mins;
+    if (typeof stored.receipt_image === "string" && stored.receipt_image) {
+      const bytes = bytesFromBase64(stripDataUrl(stored.receipt_image));
+      if (bytes) {
+        const sha = await sha256Hex(bytes);
+        if (stored.image_sha256 !== sha) stored.image_sha256 = sha;
+      }
+    }
+    const prev = docs[i];
+    if (base === prev && stored.image_sha256 === prev.image_sha256) continue;
+    if (!stored.id) continue;
+    await deps.db.expenses.updateOne({ id: stored.id, profile_id: owner.profileId }, { $set: stored });
+    changed++;
+  }
+  return json({ updated: changed, unchanged: docs.length - changed });
+}
+
 async function resource(method: string, name: string, itemId: string | undefined, req: Request, deps: AppDeps): Promise<Response> {
   const owner = await currentUser(deps, req);
   if (!isOwner(owner)) return owner;
@@ -700,6 +990,7 @@ async function resource(method: string, name: string, itemId: string | undefined
       });
       if (clash) return json({ detail: "overlaps an existing trip" }, 409);
     }
+    if (name === "expenses") return await createExpense(body, owner, deps);
     const doc: Doc = { ...body, id: body.id ?? crypto.randomUUID(), profile_id: owner.profileId, created_at: body.created_at ?? nowIso(deps) };
     if (name === "vehicles") {
       const existing = await ensureVehicles(deps, owner.profileId);
@@ -711,6 +1002,7 @@ async function resource(method: string, name: string, itemId: string | undefined
     return json(doc);
   }
   if (!itemId) return json({ detail: "Not found" }, 404);
+  if (method === "PUT" && name === "expenses") return await updateExpense(itemId, owner, req, deps);
   if (method === "PUT") {
     const existing = await col.findOne({ id: itemId, profile_id: owner.profileId });
     if (!existing) return json({ detail: `${name} not found` }, 404);
