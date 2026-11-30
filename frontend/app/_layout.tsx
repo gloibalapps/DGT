@@ -1,6 +1,6 @@
 import { Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { LogBox, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -16,6 +16,7 @@ import { SubscriptionProvider, useSubscription } from "@/src/subscription";
 import PaywallScreen from "@/src/PaywallScreen";
 import LoginScreen from "@/src/LoginScreen";
 import { syncAutotrack } from "@/src/autotrack";
+import DupePreview from "./dupe-preview";
 
 // Any screen error shows a recoverable "Try again" screen instead of closing the app.
 export { ErrorBoundary } from "expo-router";
@@ -33,10 +34,18 @@ function ThemedStatusBar() {
 }
 
 function SubGate() {
-  const { loading, managed, isActive } = useSubscription();
+  const { loading, managed, isActive, expired, paywallHit } = useSubscription();
+  // Server-enforced trial: once the 14-day trial is over (and the server has
+  // PAYWALL_ENFORCED on) show the paywall first. The driver can always continue
+  // in read-only mode to view, export and back up their data or delete their
+  // account; any write then gets a 402 that re-opens the paywall.
+  const [readOnlyOk, setReadOnlyOk] = useState(false);
+  useEffect(() => { if (paywallHit) setReadOnlyOk(false); }, [paywallHit]);
   if (loading) return null;
-  // The gate only enforces when RevenueCat is truly running (native build with
-  // keys). In web preview / Expo Go it's bypassed so the app stays testable.
+  if (expired && !isActive && !readOnlyOk) {
+    return <PaywallScreen gate expired onContinueReadOnly={() => setReadOnlyOk(true)} />;
+  }
+  // Legacy client-only gate (RevenueCat SDK running, no server status). Kept off.
   if (SUB_GATE_ENABLED && managed && !isActive) return <PaywallScreen gate />;
   return (
     <AppProvider>
@@ -49,6 +58,7 @@ function SubGate() {
           <Stack.Screen name="entry" options={{ presentation: "modal" }} />
           <Stack.Screen name="scan-receipt" options={{ presentation: "modal" }} />
           <Stack.Screen name="invoice-review" options={{ presentation: "modal" }} />
+          <Stack.Screen name="dupe-preview" />
           <Stack.Screen name="tax-setup" options={{ presentation: "modal" }} />
           <Stack.Screen name="vehicle" options={{ presentation: "modal" }} />
           <Stack.Screen name="paywall" options={{ presentation: "modal" }} />
@@ -74,7 +84,8 @@ function AuthGate() {
   const pathname = usePathname();
   // Legal pages must be publicly reachable (Google OAuth consent screen + app
   // store review) even when the login gate is on.
-  const isPublic = pathname === "/privacy" || pathname === "/terms";
+  const isPublic = pathname === "/privacy" || pathname === "/terms" || pathname === "/dupe-preview";
+  if (pathname === "/dupe-preview") return <DupePreview />;
   if (loading) return null;  // splash stays until any stored session resolves
   if (AUTH_ENABLED && !user && !isPublic) return <LoginScreen />;  // Google sign-in gate
   return (

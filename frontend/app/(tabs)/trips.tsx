@@ -10,7 +10,9 @@ import { api, TripT, todayISO } from "@/src/api";
 import { displayDateShort } from "@/src/date";
 import { storage } from "@/src/utils/storage";
 import { OdometerCheck } from "@/src/OdometerCheck";
-import { getPendingDrives, clearPendingDrive, PendingDrive, startManualDrive, getManualLive, stopManualDrive, ingestManualPoint, isManualRunning } from "@/src/autotrack";
+import { useLocationDisclosure } from "@/src/LocationDisclosure";
+import { getPendingDrives, clearPendingDrive, PendingDrive, startManualDrive, getManualLive, stopManualDrive, ingestManualPoint, isManualRunning, ensureManualUpdates, manualUsesBackgroundTask, type GpsPhase } from "@/src/autotrack";
+import { shouldRestartLocationUpdates } from "@/src/gpsTrack";
 import {
   Screen, ScreenHeader, Card, AppText, IconButton, Spinner, Field, Select, HeroCard, ListCard, ListRow, SectionLabel,
   EmptyState, PrimaryButton, SecondaryButton, useToast, fmtMoney, Input,
@@ -33,6 +35,8 @@ export default function Mileage() {
   // GPS shift state. Distance is auto-saved to storage by a background
   // foreground-service task, so it survives screen-off and even app kills.
   const [tracking, setTracking] = useState(false);
+  const [gpsPhase, setGpsPhase] = useState<GpsPhase>("waiting");
+  const [gpsAcc, setGpsAcc] = useState<number | null>(null);
   const [dist, setDist] = useState(0);
   const [pendingTag, setPendingTag] = useState<number | null>(null);
   const [pendingRawKm, setPendingRawKm] = useState<number | null>(null);
@@ -44,6 +48,7 @@ export default function Mileage() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [savingTrip, setSavingTrip] = useState(false);
   const subRef = useRef<Location.LocationSubscription | null>(null);
+  const watchAtRef = useRef(0);
 
   const activeVehicle = vehicles.find((v) => v.id === activeVehicleId);
   // Per-vehicle GPS calibration (scales tracked distance to match the odometer).
@@ -54,10 +59,27 @@ export default function Mileage() {
   useEffect(() => {
     if (!tracking) { setElapsedSec(0); return; }
     const id = setInterval(async () => {
+      const status = await ensureManualUpdates();
+      setGpsPhase(status.phase);
+      setGpsAcc(status.accuracy);
       const live = await getManualLive();
       if (live) {
         setDist(live.distanceKm);
         if (live.startTs) startTimeRef.current = live.startTs;
+      }
+      const backgroundOwns = manualUsesBackgroundTask() || await isManualRunning();
+      if (backgroundOwns) {
+        if (subRef.current) stopForegroundWatch();
+      } else if (shouldRestartLocationUpdates({
+        started: subRef.current != null,
+        now: Date.now(),
+        lastFixAt: live?.lastFixAt ?? null,
+        updatesStartedAt: watchAtRef.current || startTimeRef.current || Date.now(),
+        restartedAt: watchAtRef.current || null,
+      })) {
+        stopForegroundWatch();
+        watchAtRef.current = Date.now();
+        await startForegroundWatch();
       }
       setElapsedSec(Math.floor((Date.now() - startTimeRef.current) / 1000));
     }, 1500);
@@ -74,6 +96,7 @@ export default function Mileage() {
         startTimeRef.current = live.startTs || Date.now();
         setDist(live.distanceKm);
         setTracking(true);
+        await ensureManualUpdates();
         await startForegroundWatch();
       }
     })();
@@ -87,7 +110,7 @@ export default function Mileage() {
   // source of GPS points. Feeding a second stream of slightly different fixes
   // made the distance zig-zag and inflate several times over.
   const startForegroundWatch = async () => {
-    if (subRef.current) return;
+    if (subRef.current || manualUsesBackgroundTask()) return;
     if (await isManualRunning()) return;
     try {
       subRef.current = await Location.watchPositionAsync(
@@ -125,16 +148,26 @@ export default function Mileage() {
 
   useFocusEffect(useCallback(() => { load(); }, [load, version]));
 
+  const disclosure = useLocationDisclosure();
+
   const startShift = async () => {
-    const res = await startManualDrive();
+    let res = await startManualDrive();
+    if (res.reason === "disclosure") {
+      // Prominent disclosure BEFORE any location system prompt. Declining
+      // still tracks the drive, but only while the app is open.
+      await disclosure.ask();
+      res = await startManualDrive();
+    }
     if (!res.ok) {
       if (res.reason === "unsupported") { show("GPS tracking needs a device build", "info"); return; }
       show("Location needed to track your drive", "error");
       if (res.canAskAgain === false) Linking.openSettings();
       return;
     }
-    setDist(0); startTimeRef.current = Date.now(); setTracking(true);
+    setDist(0); startTimeRef.current = Date.now(); setGpsPhase("waiting"); setGpsAcc(null); setTracking(true);
+    watchAtRef.current = Date.now();
     await startForegroundWatch();
+    if (res.backgroundOff) { show("Tracking while the app is open — keep GigTax on screen during the drive", "info"); return; }
     maybePromptBattery();
   };
 
@@ -189,7 +222,7 @@ export default function Mileage() {
         start_time: pendingStartTs ? new Date(pendingStartTs).toISOString() : null,
         end_time: pendingEndTs ? new Date(pendingEndTs).toISOString() : null });
       // Auto-calibrate this vehicle from the odometer vs the raw GPS distance.
-      if (useOdo && activeVehicle && pendingRawKm && pendingRawKm > 0) {
+      if (useOdo && activeVehicle?.id && pendingRawKm && pendingRawKm > 0) {
         const pct = Math.min(150, Math.max(50, Math.round((odo / pendingRawKm) * 1000) / 10));
         await api.updateVehicle(activeVehicle.id, { gps_calibration_pct: pct });
         await reloadVehicles();
@@ -308,7 +341,10 @@ export default function Mileage() {
             <AppText variant="bodySemi" color={colors.dim} style={{ marginLeft: 6 }}>{unit}</AppText>
           </View>
           <AppText variant="caption" color={colors.dim} style={{ fontVariant: ["tabular-nums"] }}>
-            {dist <= 0 ? "Acquiring GPS… · " : ""}Started {startedAtStr()} · {fmtElapsed(elapsedSec)}
+            {gpsPhase === "denied" ? "Location permission denied · " : gpsPhase === "fix"
+              ? `GPS ± ${Math.round(gpsAcc ?? 0)} m · `
+              : "Waiting for a GPS fix · "}
+            Started {startedAtStr()} · {fmtElapsed(elapsedSec)}
             {activeVehicle ? ` · ${activeVehicle.registration || activeVehicle.make_model || "Vehicle"}` : ""}
           </AppText>
           <SecondaryButton testID="gps-stop" label="End drive" tone="danger" onPress={stopShift} style={{ marginTop: 8 }} />
@@ -379,6 +415,7 @@ export default function Mileage() {
         )) : null}
         {trips.length > 0 ? <ListRow testID="mileage-export" icon="download-outline" label="Motor vehicle report" onPress={exportReport} /> : null}
       </ListCard>
+      {disclosure.element}
     </Screen>
   );
 }

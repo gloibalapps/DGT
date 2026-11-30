@@ -9,6 +9,7 @@ import { useStore } from "@/src/store";
 import { useAuth } from "@/src/auth";
 import { useSubscription } from "@/src/subscription";
 import { api, resetLocalProfileId } from "@/src/api";
+import { useLocationDisclosure } from "@/src/LocationDisclosure";
 import {
   isAutotrackEnabled, enableAutotrack, disableAutotrack,
 } from "@/src/autotrack";
@@ -28,7 +29,12 @@ export default function Settings() {
   const { colors, mode, toggle } = useTheme();
   const { profile, updateProfile, version, vehicles, activeVehicleId, setActiveVehicle, reloadProfile, reloadVehicles, refresh } = useStore();
   const { user, signIn, signingIn, signOut } = useAuth();
-  const { isActive: subActive, managed: subManaged, presentCustomerCenter } = useSubscription();
+  const { isActive: subActive, managed: subManaged, presentCustomerCenter, server: subServer, expired: subExpired } = useSubscription();
+  const subSub = subActive || subServer?.state === "active" ? "Your subscription is active"
+    : subExpired ? "Free trial ended · read-only until you subscribe"
+    : subServer?.state === "trial" && subServer.days_left != null
+      ? `14-day free trial · ${subServer.days_left} day${subServer.days_left === 1 ? "" : "s"} left`
+      : "14-day free trial · cancel anytime";
   const { show } = useToast();
   const router = useRouter();
 
@@ -135,6 +141,8 @@ export default function Settings() {
   }, []);
   useFocusEffect(useCallback(() => { loadPct(); isAutotrackEnabled().then(setAutoOn); loadBackup(); }, [loadPct, version, loadBackup]));
 
+  const disclosure = useLocationDisclosure();
+
   const toggleAuto = async () => {
     if (autoOn) {
       await disableAutotrack();
@@ -142,7 +150,15 @@ export default function Settings() {
       show("Automatic drive detection turned off", "info");
       return;
     }
-    const res = await enableAutotrack();
+    let res = await enableAutotrack();
+    if (res.reason === "disclosure") {
+      // Prominent disclosure BEFORE any location system prompt.
+      if (!(await disclosure.ask())) {
+        show("Auto detection stays off — you can still add trips or track a drive with the app open", "info");
+        return;
+      }
+      res = await enableAutotrack();
+    }
     if (res.ok) {
       setAutoOn(true);
       show("Auto detection on — drives log themselves", "success");
@@ -224,7 +240,7 @@ export default function Settings() {
       {/* Subscription */}
       <ListCard label="Subscription">
         <ListRow testID="set-subscription" icon="star-outline" label={subActive ? "GigTax" : "Subscribe to GigTax"}
-          sub={subActive ? "Your subscription is active" : "14-day free trial · cancel anytime"}
+          sub={subSub}
           value={subActive ? "Active" : undefined} valueColor={colors.profit}
           onPress={() => router.push("/paywall" as any)} />
         {subActive && subManaged ? (
@@ -309,7 +325,7 @@ export default function Settings() {
             onChange={() => updateProfile({ ue_guarantee_enabled: !ueEnabled(profile) } as any)} />} />
         {ueEnabled(profile) ? (
           <View style={{ paddingVertical: 12 }}>
-            <Field label="Guarantee vehicle" hint="Car A$32.00 · Motorbike A$31.50 · Bicycle A$31.30 per engaged hour.">
+            <Field label="Guarantee vehicle" hint="Until 31 Dec 2026: car A$32.00, motorbike A$31.50, bicycle or e-bike A$31.30 per engaged hour. Reported 2027 rates are A$0.50 higher and still to be confirmed.">
               <Select testID="ue-vehicle" title="Guarantee vehicle" value={(profile as any).ue_vehicle_type || "car"}
                 options={[{ key: "car", label: "Car" }, { key: "motorbike", label: "Motorbike" }, { key: "bicycle", label: "Bicycle" }]}
                 onChange={(k) => updateProfile({ ue_vehicle_type: k } as any)} />
@@ -423,6 +439,7 @@ export default function Settings() {
           </Card>
         )}
       </View>
+      {disclosure.element}
     </Screen>
   );
 }

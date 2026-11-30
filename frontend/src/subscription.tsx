@@ -2,25 +2,26 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { Platform } from "react-native";
 import { storage } from "@/src/utils/storage";
 import { useAuth } from "@/src/auth";
+import { api, setPaywallListener, SubscriptionStatus } from "@/src/api";
 
 // Standard RevenueCat identifiers — must match the dashboard config.
-const ENTITLEMENT = "drivers_gig_tax_unlimited";
+// The server checks the SAME id (RC_ENTITLEMENT_ID, default "pro").
+const ENTITLEMENT = process.env.EXPO_PUBLIC_RC_ENTITLEMENT_ID || "pro";
 const CACHE_KEY = "gigtax.sub_active";
 
-// TEMP: master switch to PAUSE RevenueCat entirely while testing the APK.
-// The Test Store key (test_...) makes the RevenueCat SDK force-close a RELEASE
-// build with a "Wrong API Key" dialog. While false, the SDK is never loaded or
-// configured. Set to `true` (and add a real appl_/goog_ key) to re-enable.
-const RC_ENABLED = false;
-
-// Load the native SDK lazily so the web / Expo Go bundles don't break.
-// Only require it when keys are configured (i.e. a real native build) — in
-// preview / Expo Go the keys are empty and we never touch the native module.
-// TEST_KEY is RevenueCat's Test Store key (test_...) usable on both platforms
-// for dev builds; real appl_/goog_ keys take precedence when present.
-const TEST_KEY = process.env.EXPO_PUBLIC_RC_TEST_KEY || "";
-const IOS_KEY = process.env.EXPO_PUBLIC_RC_IOS_KEY || TEST_KEY;
-const ANDROID_KEY = process.env.EXPO_PUBLIC_RC_ANDROID_KEY || TEST_KEY;
+// A release build never loads RevenueCat's Test Store key (test_...). That key
+// force-closes a release binary with a "Wrong API Key" dialog. Dev builds may
+// fall back to EXPO_PUBLIC_RC_TEST_KEY only when the real store key is absent.
+function rcKey(real: string | undefined): string {
+  const value = (real || "").trim();
+  if (!value) return __DEV__ ? (process.env.EXPO_PUBLIC_RC_TEST_KEY || "").trim() : "";
+  if (!__DEV__ && value.startsWith("test_")) return "";
+  return value;
+}
+const IOS_KEY = rcKey(process.env.EXPO_PUBLIC_RC_IOS_KEY);
+const ANDROID_KEY = rcKey(process.env.EXPO_PUBLIC_RC_ANDROID_KEY);
+// On when this platform has a usable key. Web never loads the native SDK.
+const RC_ENABLED = Platform.OS !== "web" && Boolean(Platform.OS === "ios" ? IOS_KEY : ANDROID_KEY);
 
 let Purchases: any = null;
 if (RC_ENABLED && Platform.OS !== "web" && (IOS_KEY || ANDROID_KEY)) {
@@ -56,12 +57,18 @@ interface SubCtx {
   refresh: () => Promise<void>;
   presentPaywall: () => Promise<boolean>;        // native RevenueCat remote paywall
   presentCustomerCenter: () => Promise<void>;    // native RevenueCat Customer Center
+  // Server-side trial / entitlement (authoritative; see backend/subscription.py)
+  server: SubscriptionStatus | null;
+  expired: boolean;     // server enforces the paywall AND trial is over with no subscription
+  refreshServer: (force?: boolean) => Promise<void>;
+  paywallHit: number;   // bumps whenever a write got 402 (UI can react)
 }
 
 const Ctx = createContext<SubCtx>({
   loading: true, isActive: false, managed: false, plans: [],
   buy: async () => false, restore: async () => false, refresh: async () => {},
   presentPaywall: async () => false, presentCustomerCenter: async () => {},
+  server: null, expired: false, refreshServer: async () => {}, paywallHit: 0,
 });
 
 function mapPackage(p: any): Plan {
@@ -91,13 +98,32 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   const [isActive, setIsActive] = useState(false);
   const [managed, setManaged] = useState(false);
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [server, setServer] = useState<SubscriptionStatus | null>(null);
+  const [paywallHit, setPaywallHit] = useState(0);
+
+  // Server status works whether or not RevenueCat (the SDK) is paused: the trial
+  // clock and enforcement live on the server, keyed by user_id.
+  const refreshServer = useCallback(async (force = false) => {
+    if (!user?.user_id) { setServer(null); return; }
+    try { setServer(await api.subscriptionStatus(force)); } catch { /* offline: keep last */ }
+  }, [user?.user_id]);
+
+  useEffect(() => { refreshServer(); }, [refreshServer]);
+
+  useEffect(() => {
+    setPaywallListener(() => { setPaywallHit((n) => n + 1); refreshServer(true); });
+    return () => setPaywallListener(null);
+  }, [refreshServer]);
 
   const apply = useCallback(async (info: any) => {
     const val = Boolean(info?.entitlements?.active?.[ENTITLEMENT]?.isActive);
     setIsActive(val);
     await storage.setItem(CACHE_KEY, val);
+    // A purchase/restore/renewal just happened (or app start): make the server
+    // re-verify with RevenueCat now instead of waiting for its cache TTL.
+    refreshServer(true);
     return val;
-  }, []);
+  }, [refreshServer]);
 
   const refresh = useCallback(async () => {
     if (!managed || !Purchases) return;
@@ -183,7 +209,8 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   }, [apply]);
 
   return (
-    <Ctx.Provider value={{ loading, isActive, managed, plans, buy, restore, refresh, presentPaywall, presentCustomerCenter }}>
+    <Ctx.Provider value={{ loading, isActive, managed, plans, buy, restore, refresh, presentPaywall, presentCustomerCenter,
+      server, expired: Boolean(server?.enforced && server.state === "expired"), refreshServer, paywallHit }}>
       {children}
     </Ctx.Provider>
   );

@@ -1,3 +1,4 @@
+import * as Crypto from "expo-crypto";
 import type { UEJob } from "@/src/ueParse";
 import { storage } from "@/src/utils/storage";
 
@@ -5,11 +6,7 @@ const BASE = process.env.EXPO_PUBLIC_BACKEND_URL;
 const PID_KEY = "gigtax.profile_id";
 
 function uuid(): string {
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === "x" ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
+  return Crypto.randomUUID();
 }
 
 let _pid: string | null = null;
@@ -19,6 +16,29 @@ let _pidPromise: Promise<string> | null = null;
 
 export function setAuthProfileId(id: string | null) { _authPid = id; }
 export function setAuthToken(t: string | null) { _authToken = t; }
+
+// Server-side paywall: write/premium routes answer 402 {detail:{code:"subscription_required"}}
+// once the 14-day trial is over without an active subscription. One global
+// listener (SubscriptionProvider) reacts by refreshing status + opening the paywall.
+export const PAYWALL_CODE = "subscription_required";
+export class PaywallError extends Error {
+  code = PAYWALL_CODE;
+  constructor(msg: string) { super(msg); this.name = "PaywallError"; }
+}
+let _paywallListener: ((msg: string) => void) | null = null;
+export function setPaywallListener(fn: ((msg: string) => void) | null) { _paywallListener = fn; }
+
+export interface SubscriptionStatus {
+  state: "trial" | "active" | "grace" | "expired";
+  trial_started_at?: string | null;
+  trial_ends_at: string | null;
+  days_left: number | null;
+  entitlement: string | null;
+  expires_at?: string | null;
+  is_demo?: boolean;
+  enforced: boolean;
+  trial_days: number;
+}
 
 // Durable local identity that scopes ALL of a driver's data. This MUST survive
 // the Android OS killing a backgrounded app and cold-starting it. We keep TWO
@@ -92,6 +112,12 @@ async function req(path: string, opts: RequestInit = {}, retries = 2, timeoutMs 
         return req(path, opts, retries - 1);
       }
       const t = await res.text();
+      if (res.status === 402) {
+        let msg = "Your 14-day free trial has ended. Subscribe to keep adding records.";
+        try { const d = JSON.parse(t)?.detail; if (d?.code === PAYWALL_CODE && d.message) msg = d.message; } catch { /* not JSON */ }
+        try { _paywallListener?.(msg); } catch { /* listener errors never mask the 402 */ }
+        throw new PaywallError(msg);
+      }
       throw new Error(`${res.status}: ${t.slice(0, 120)}`);
     }
     return res.json();
@@ -176,15 +202,67 @@ export interface IncomeT {
   id: string; profile_id: string; date: string; amount: number;
   platform?: string | null; tax_treatment: string; note?: string | null;
 }
+export type DupeLevel = "strong" | "likely" | "possible" | null;
+
+export interface DupeMatch {
+  id?: string | null;
+  merchant?: string | null;
+  date?: string | null;
+  txn_time?: string | null;
+  amount?: number | null;
+  category?: string | null;
+  liters?: number | null;
+  gst?: number | null;
+  receipt_number?: string | null;
+  abn?: string | null;
+  card_last4?: string | null;
+  pump?: string | null;
+  has_receipt?: boolean;
+  thumb?: string | null;
+}
+
+export interface DupeReport {
+  skipped?: boolean;
+  level: DupeLevel;
+  reason?: string | null;
+  distance?: number | null;
+  match?: DupeMatch | null;
+  duplicate?: DupeReport | null;
+  candidate?: {
+    image_sha256?: string | null;
+    image_dhash?: string | null;
+    image_ahash?: string | null;
+    image_dhash_rots?: string[] | null;
+    image_ahash_rots?: string[] | null;
+  } | null;
+  scan_skipped?: boolean;
+}
+
 export interface ExpenseT {
   id: string; profile_id: string; date: string; amount: number;
   category: "fuel" | "tolls" | "vehicle" | "phone" | "other";
   liters?: number | null;
   gst?: number | null;
+  txn_time?: string | null;
+  receipt_number?: string | null;
+  abn?: string | null;
+  card_last4?: string | null;
+  pump?: string | null;
   merchant?: string | null; vehicle_id?: string | null;
   tax_treatment: string; note?: string | null;
   receipt_image?: string | null;
   has_receipt?: boolean;
+  image_sha256?: string | null;
+  image_dhash?: string | null;
+  image_ahash?: string | null;
+  image_dhash_rots?: string[] | null;
+  image_ahash_rots?: string[] | null;
+  client_dhash?: string | null;
+  client_ahash?: string | null;
+  client_dhash_rots?: string[] | null;
+  client_ahash_rots?: string[] | null;
+  keep_with?: string[];
+  duplicate?: DupeReport | null;
 }
 export interface ShiftT {
   id: string; profile_id: string; date: string; hours: number;
@@ -194,18 +272,25 @@ export interface ShiftT {
   platform?: string | null; vehicle_id?: string | null; note?: string | null;
 }
 
+// URLs opened in a browser / OS handler (exports, Drive connect) can't carry the
+// Authorization header, so ask the backend for a short-lived (5 min), single-use
+// ticket and put that in the URL instead of the long-lived session token.
+async function ticketParam(): Promise<string> {
+  const { ticket } = await req(`/auth/ticket`, { method: "POST" }, 0);
+  return `ticket=${encodeURIComponent(ticket)}`;
+}
+
 export const api = {
-  async authSession(sessionId: string) {
-    return req(`/auth/session`, { method: "POST", body: JSON.stringify({ session_id: sessionId }) });
-  },
+  subscriptionStatus: (refresh = false): Promise<SubscriptionStatus> =>
+    req(`/subscription/status${refresh ? "?refresh=true" : ""}`),
   async authMe() { return req(`/auth/me`); },
   async authLogout() { return req(`/auth/logout`, { method: "POST" }); },
   async authClaim(fromProfileId: string) {
     return req(`/auth/claim`, { method: "POST", body: JSON.stringify({ from_profile_id: fromProfileId }) });
   },
   async deleteAccount() {
-    const pid = await getProfileId();
-    return req(`/account?profile_id=${pid}`, { method: "DELETE" });
+    // The backend deletes the account of the signed-in session (Bearer header).
+    return req(`/account`, { method: "DELETE" });
   },
 
   // ---- Google Drive backup ----
@@ -227,9 +312,30 @@ export const api = {
     const pid = await getProfileId();
     return req(`/backups/disconnect?profile_id=${pid}`, { method: "POST" });
   },
-  async driveConnectUrl(redirect: string) {
-    const pid = await getProfileId();
-    return `${BASE}/api/auth/google/start?backup=1&profile_id=${encodeURIComponent(pid)}&app_redirect=${encodeURIComponent(redirect)}`;
+  async startGoogleAuth(opts: { app_redirect: string; backup?: boolean }): Promise<{ auth_url: string; state: string; poll_secret: string }> {
+    const res = await fetch(`${BASE}/api/auth/google/start`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(_authToken ? { Authorization: `Bearer ${_authToken}` } : {}),
+      },
+      body: JSON.stringify({ app_redirect: opts.app_redirect, backup: opts.backup ? 1 : 0 }),
+    });
+    if (!res.ok) {
+      const t = await res.text();
+      throw new Error(`${res.status}: ${t.slice(0, 180)}`);
+    }
+    return res.json();
+  },
+  async pollGoogleAuth(state: string, pollSecret: string): Promise<{ status: string; session_token?: string }> {
+    const res = await fetch(`${BASE}/api/auth/google/poll`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ state, poll_secret: pollSecret }),
+    });
+    if (res.status === 401) return { status: "invalid" };
+    if (!res.ok) throw new Error(`${res.status}`);
+    return res.json();
   },
   async getProfile(): Promise<ProfileT> {
     const pid = await getProfileId();
@@ -275,6 +381,10 @@ export const api = {
     const pid = await getProfileId();
     return req(`/expenses`, { method: "POST", body: JSON.stringify({ ...e, profile_id: pid }) });
   },
+  async checkExpense(e: Partial<ExpenseT> & { image_base64?: string; exclude_id?: string }): Promise<DupeReport> {
+    const pid = await getProfileId();
+    return req(`/expenses/check`, { method: "POST", body: JSON.stringify({ ...e, profile_id: pid }) });
+  },
   updateExpense: (id: string, e: Partial<ExpenseT>) =>
     req(`/expenses/${id}`, { method: "PUT", body: JSON.stringify(e) }),
   deleteExpense: (id: string) => req(`/expenses/${id}`, { method: "DELETE" }),
@@ -291,7 +401,11 @@ export const api = {
     req(`/shifts/${id}`, { method: "PUT", body: JSON.stringify(s) }),
   deleteShift: (id: string) => req(`/shifts/${id}`, { method: "DELETE" }),
 
-  async scanReceipt(image_base64: string) {
+  async scanReceipt(image_base64: string): Promise<DupeReport & {
+    amount?: number | null; date?: string; merchant?: string; category?: string;
+    liters?: number | null; gst?: number | null; txn_time?: string | null;
+    receipt_number?: string | null; abn?: string | null; card_last4?: string | null; pump?: string | null;
+  }> {
     return req(`/receipts/scan`, { method: "POST", body: JSON.stringify({ image_base64 }) });
   },
   async dashboard(refDate: string) {
@@ -347,11 +461,11 @@ export const api = {
   },
   async exportUrl(period: string, refDate: string) {
     const pid = await getProfileId();
-    return `${BASE}/api/export?profile_id=${pid}&period=${period}&ref_date=${refDate}`;
+    return `${BASE}/api/export?profile_id=${pid}&period=${period}&ref_date=${refDate}&${await ticketParam()}`;
   },
   async exportMileageUrl(refDate: string) {
     const pid = await getProfileId();
-    return `${BASE}/api/export-mileage?profile_id=${pid}&ref_date=${refDate}`;
+    return `${BASE}/api/export-mileage?profile_id=${pid}&ref_date=${refDate}&${await ticketParam()}`;
   },
   // ---- Uber Eats guarantee
   async ueJobs(start?: string, end?: string): Promise<UEJob[]> {
@@ -361,6 +475,15 @@ export const api = {
   async ueAddJobs(jobs: UEJob[]): Promise<{ saved: UEJob[]; duplicates: number[] }> {
     const profile_id = await getProfileId();
     return req(`/ue/jobs`, { method: "POST", body: JSON.stringify({ profile_id, jobs }) }, 0);
+  },
+  async scanUeJobs(image_base64: string): Promise<{ jobs: UEJob[]; rejected: number }> {
+    return req(`/ue/jobs/scan`, { method: "POST", body: JSON.stringify({ image_base64 }) }, 0, 45000);
+  },
+  async ueVerifyJobs(ids: string[], verified: boolean): Promise<{ updated: number }> {
+    return req(`/ue/jobs/verify`, { method: "POST", body: JSON.stringify({ ids, verified }) }, 0);
+  },
+  async ueDeleteJobs(ids: string[]): Promise<{ deleted: number }> {
+    return req(`/ue/jobs/bulk-delete`, { method: "POST", body: JSON.stringify({ ids }) }, 0);
   },
   async ueUpdateJob(id: string, j: Partial<UEJob>): Promise<UEJob> {
     return req(`/ue/jobs/${id}`, { method: "PUT", body: JSON.stringify(j) }, 0);
@@ -378,7 +501,7 @@ export const api = {
   },
   async ueExportUrl(cycleStart: string) {
     const pid = await getProfileId();
-    return `${BASE}/api/ue/export?profile_id=${pid}&cycle_start=${cycleStart}`;
+    return `${BASE}/api/ue/export?profile_id=${pid}&cycle_start=${cycleStart}&${await ticketParam()}`;
   },
   async ask(question: string, country: string, history: { role: string; text: string }[] = []) {
     return req(`/ask`, { method: "POST", body: JSON.stringify({ question, country, history }) }, 0, 45000);

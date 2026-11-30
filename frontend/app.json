@@ -1,21 +1,22 @@
 {
   "expo": {
     "name": "GigTax",
-    "slug": "frontend",
+    "slug": "driversgigtax",
+    "owner": "globalapps",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "frontend",
+    "scheme": "driversgigtax",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.earningsauditapp.cxv7id",
+      "bundleIdentifier": "com.driversgigtax.app",
       "infoPlist": {
         "NSCameraUsageDescription": "Scan receipts to log deductible expenses",
         "NSPhotoLibraryUsageDescription": "Pick receipt photos to log expenses",
-        "NSLocationWhenInUseUsageDescription": "Track business drives for your logbook",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Track drives automatically in the background",
+        "NSLocationWhenInUseUsageDescription": "Drivers Gig Tax uses your location to measure the distance of your work drives for your mileage logbook.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Drivers Gig Tax uses your location in the background to detect drives automatically and record the distance for your mileage logbook, even when the app is closed. Only distance and times are saved, not your route.",
         "UIBackgroundModes": [
           "location"
         ],
@@ -32,14 +33,20 @@
       "edgeToEdgeEnabled": true,
       "package": "com.driversgigtax.app",
       "permissions": [
-        "CAMERA",
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
-        "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION",
-        "READ_MEDIA_IMAGES",
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
@@ -61,8 +68,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Track business drives for your logbook",
-          "locationAlwaysAndWhenInUsePermission": "Track drives automatically in the background",
+          "locationWhenInUsePermission": "Drivers Gig Tax uses your location to measure the distance of your work drives for your mileage logbook.",
+          "locationAlwaysAndWhenInUsePermission": "Drivers Gig Tax uses your location in the background to detect drives automatically and record the distance for your mileage logbook, even when the app is closed. Only distance and times are saved, not your route.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
@@ -77,7 +84,8 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scan receipts to log deductible expenses"
+          "cameraPermission": "Scan receipts to log deductible expenses",
+          "recordAudioAndroid": false
         }
       ],
       "expo-apple-authentication",
@@ -94,6 +102,12 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "84b0a691-7780-4f24-8b01-03fcc595c720"
+      }
     }
   }
 }

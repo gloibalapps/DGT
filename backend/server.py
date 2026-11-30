@@ -1,6 +1,9 @@
 import os
 import io
 import csv
+import hmac
+import html
+import secrets
 import uuid
 import time
 import json
@@ -10,24 +13,43 @@ import asyncio
 from pathlib import Path
 from datetime import datetime, timezone, date, timedelta
 from typing import List, Optional, Literal, Annotated, Dict
+from urllib.parse import urlencode, urlsplit
 
-from fastapi import FastAPI, APIRouter, HTTPException, Query, Header, Body, Request
+from fastapi import FastAPI, APIRouter, HTTPException, Query, Header, Body, Request, Depends
 from fastapi.responses import StreamingResponse, RedirectResponse, HTMLResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field, BeforeValidator, ConfigDict, model_validator
 
 import tax as taxlib
+import receipt_dupes
+from pgdb import Database
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+# Supabase Postgres (replaces MongoDB/Motor). See pgdb.py for the Motor-compatible
+# adapter and supabase/migrations/0001_init.sql for the schema.
+db = Database(os.environ.get("SUPABASE_DB_URL", ""))
 
-EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
+ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+ANTHROPIC_VISION_MODEL = os.environ.get("ANTHROPIC_VISION_MODEL", ANTHROPIC_MODEL)
+_anthropic_client = None
+
+
+def anthropic_client():
+    global _anthropic_client
+    if _anthropic_client is None:
+        if not ANTHROPIC_API_KEY:
+            raise HTTPException(503, "AI is not configured on the server (ANTHROPIC_API_KEY missing)")
+        from anthropic import AsyncAnthropic
+        _anthropic_client = AsyncAnthropic(api_key=ANTHROPIC_API_KEY)
+    return _anthropic_client
+
+
+def _claude_text(resp) -> str:
+    return "".join(getattr(b, "text", "") for b in resp.content if getattr(b, "type", "") == "text")
 
 app = FastAPI(title="GigTax API")
 api_router = APIRouter(prefix="/api")
@@ -95,22 +117,17 @@ def now_iso() -> str:
 
 
 # ---------------------------------------------------------------------------
-# Authentication — Emergent-managed Google sign-in (cross-device sync)
+# Authentication — own Google OAuth + Sign in with Apple, sessions in Postgres
 # ---------------------------------------------------------------------------
-EMERGENT_SESSION_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
 
 
-@app.on_event("startup")
-async def _startup_indexes():
-    try:
-        await db.users.create_index("email", unique=True)
-        await db.users.create_index("user_id", unique=True)
-        await db.user_sessions.create_index("session_token", unique=True)
-        await db.user_sessions.create_index("user_id")
-        await db.user_sessions.create_index("expires_at", expireAfterSeconds=0)
-        await db.oauth_states.create_index("created_at", expireAfterSeconds=600)
-    except Exception as e:  # pragma: no cover
-        logger.warning("index setup: %s", e)
+def _as_dt(v):
+    if isinstance(v, str):
+        try:
+            v = datetime.fromisoformat(v)
+        except ValueError:
+            return None
+    return v
 
 
 async def current_user(authorization: Optional[str] = Header(None)) -> dict:
@@ -120,7 +137,7 @@ async def current_user(authorization: Optional[str] = Header(None)) -> dict:
     sess = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
     if not sess:
         raise HTTPException(status_code=401, detail="Invalid session")
-    exp = sess.get("expires_at")
+    exp = _as_dt(sess.get("expires_at"))
     if isinstance(exp, datetime):
         if exp.tzinfo is None:
             exp = exp.replace(tzinfo=timezone.utc)
@@ -132,39 +149,115 @@ async def current_user(authorization: Optional[str] = Header(None)) -> dict:
     return user
 
 
-@api_router.post("/auth/session")
-async def auth_session(payload: dict = Body(...)):
-    session_id = (payload or {}).get("session_id")
-    if not session_id:
-        raise HTTPException(status_code=400, detail="session_id required")
-    async with httpx.AsyncClient(timeout=15) as hc:
-        r = await hc.get(EMERGENT_SESSION_URL, headers={"X-Session-ID": session_id})
-    if r.status_code != 200:
-        raise HTTPException(status_code=401, detail="Invalid or expired session_id")
-    data = r.json()
-    email = data.get("email")
-    if not email:
-        raise HTTPException(status_code=401, detail="No email returned")
-    existing = await db.users.find_one({"email": email}, {"_id": 0})
-    if existing:
-        user_id = existing["user_id"]
-        await db.users.update_one({"user_id": user_id},
-                                  {"$set": {"name": data.get("name"), "picture": data.get("picture")}})
-    else:
-        user_id = f"user_{uuid.uuid4().hex[:12]}"
-        await db.users.insert_one({
-            "user_id": user_id, "email": email, "name": data.get("name"),
-            "picture": data.get("picture"), "created_at": now_iso(),
-        })
-    session_token = data.get("session_token") or uuid.uuid4().hex
-    await db.user_sessions.insert_one({
-        "session_token": session_token, "user_id": user_id,
-        "created_at": datetime.now(timezone.utc),
-        "expires_at": datetime.now(timezone.utc) + timedelta(days=7),
-    })
-    return {"session_token": session_token,
-            "user": {"user_id": user_id, "email": email,
-                     "name": data.get("name"), "picture": data.get("picture")}}
+class Owner:
+    """The authenticated caller. `profile_id` is the ONLY profile they may read
+    or write. Profiles are keyed by the account's user_id (sign-in sets the
+    app's profile id to user_id, and /auth/claim re-keys any pre-login device
+    data onto it), so an account owns exactly one profile_id == user_id."""
+    __slots__ = ("user", "profile_id", "token")
+
+    def __init__(self, user: dict, token: str):
+        self.user = user
+        self.profile_id = user["user_id"]
+        self.token = token
+
+
+def _bearer(authorization: Optional[str]) -> Optional[str]:
+    if authorization and authorization.startswith("Bearer "):
+        return authorization.split(" ", 1)[1].strip() or None
+    return None
+
+
+def _check_pid(owner: "Owner", supplied: Optional[str]):
+    # Legacy clients still send profile_id. Accept it only when it is the
+    # caller's own; anything else is an attempt to reach someone else's data.
+    if supplied not in (None, "", owner.profile_id):
+        raise HTTPException(status_code=403, detail="Not your profile")
+
+
+async def require_owner(request: Request, authorization: Optional[str] = Header(None)) -> Owner:
+    """FastAPI dependency for every data route: valid, unexpired Bearer session
+    -> Owner. Rejects a query-string profile_id that isn't the caller's (403)."""
+    user = await current_user(authorization)
+    owner = Owner(user, _bearer(authorization))
+    _check_pid(owner, request.query_params.get("profile_id"))
+    return owner
+
+
+DOWNLOAD_TICKET_TTL = timedelta(minutes=5)
+
+
+async def require_owner_or_ticket(request: Request, authorization: Optional[str] = Header(None),
+                                  ticket: Optional[str] = Query(None)) -> Owner:
+    """For URLs the app opens in a browser / OS handler (CSV/XLSX exports,
+    Drive-connect), which cannot carry an Authorization header. The app first
+    calls POST /api/auth/ticket (Bearer) and appends ?ticket=..., a random,
+    single-use token valid for 5 minutes, instead of the long-lived session."""
+    if _bearer(authorization):
+        return await require_owner(request, authorization)
+    if not ticket:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    doc = await db.oauth_states.find_one({"state": f"tkt_{ticket}"})
+    if not doc or doc.get("kind") != "ticket":
+        raise HTTPException(status_code=401, detail="Invalid ticket")
+    await db.oauth_states.delete_one({"state": f"tkt_{ticket}"})  # single use
+    created = _as_dt(doc.get("created_at"))
+    if isinstance(created, datetime) and created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    if not isinstance(created, datetime) or created + DOWNLOAD_TICKET_TTL < datetime.now(timezone.utc):
+        raise HTTPException(status_code=401, detail="Ticket expired")
+    user = await db.users.find_one({"user_id": doc.get("user_id")}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+    owner = Owner(user, None)
+    _check_pid(owner, request.query_params.get("profile_id"))
+    return owner
+
+
+def _own_payload(payload: dict, owner: Owner) -> dict:
+    """Body-carried profile_id: must be absent or the caller's; force it."""
+    payload = dict(payload or {})
+    _check_pid(owner, payload.get("profile_id"))
+    payload["profile_id"] = owner.profile_id
+    return payload
+
+
+# ---------------------------------------------------------------------------
+# 14-day free trial + subscription enforcement (see subscription.py)
+# ---------------------------------------------------------------------------
+import hashlib  # noqa: E402
+import subscription as subs  # noqa: E402
+
+subscription_router, require_entitled, ensure_trial, subscription_status = subs.build(db, require_owner)
+
+
+def _trial_keys(email: Optional[str], apple_sub: Optional[str] = None) -> list:
+    keys = []
+    if email and not email.endswith("@appleid.private"):
+        keys.append("e:" + hashlib.sha256(email.strip().lower().encode()).hexdigest())
+    if apple_sub:
+        keys.append("a:" + hashlib.sha256(apple_sub.encode()).hexdigest())
+    return keys
+
+
+async def _signup_trial(email: Optional[str], apple_sub: Optional[str] = None) -> dict:
+    """Trial fields for a NEW account. One trial per identity: an unsalted
+    sha256 of the email / Apple sub is kept in trial_claims (survives account
+    deletion), so delete-and-re-sign-up resumes the original trial clock."""
+    fields = subs.new_user_fields()
+    keys = _trial_keys(email, apple_sub)
+    for k in keys:
+        prior = await db.trial_claims.find_one({"key": k})
+        if prior:
+            start = subs._dt(prior["trial_started_at"])
+            fields = {"trial_started_at": start.isoformat(),
+                      "trial_ends_at": (start + timedelta(days=subs.trial_days())).isoformat(),
+                      "sub_status": "trial"}
+            break
+    for k in keys:
+        await db.trial_claims.update_one({"key": k}, {"$setOnInsert": {
+            "key": k, "trial_started_at": fields["trial_started_at"]}}, upsert=True)
+    return fields
 
 
 @api_router.get("/auth/me")
@@ -181,59 +274,83 @@ async def auth_logout(authorization: Optional[str] = Header(None)):
     return {"ok": True}
 
 
+@api_router.post("/auth/ticket")
+async def auth_ticket(owner: Owner = Depends(require_owner)):
+    """Mint a short-lived single-use ticket for a browser-opened URL."""
+    t = uuid.uuid4().hex + uuid.uuid4().hex
+    await db.oauth_states.delete_many(
+        {"created_at": {"$lt": datetime.now(timezone.utc) - timedelta(minutes=10)}})
+    await db.oauth_states.insert_one({"state": f"tkt_{t}", "kind": "ticket",
+                                      "user_id": owner.profile_id,
+                                      "created_at": datetime.now(timezone.utc)})
+    return {"ticket": t, "expires_in": int(DOWNLOAD_TICKET_TTL.total_seconds())}
+
+
+_DATA_COLLS = ("profiles", "vehicles", "trips", "income", "expenses", "shifts", "ue_jobs", "drive_tokens")
+
+
 @api_router.post("/auth/claim")
-async def auth_claim(payload: dict = Body(...), authorization: Optional[str] = Header(None)):
-    """Move a device's local (anonymous) data onto the signed-in account, once,
-    only if that account has no data yet — so first-time login keeps your work."""
-    user = await current_user(authorization)
+async def auth_claim(payload: dict = Body(...), owner: Owner = Depends(require_owner)):
+    """Move a device's local (anonymous, pre-login) data onto the signed-in
+    account, once, only if that account has no data yet. The source must be an
+    anonymous device id: ids that belong to any account (user_*/demo_*) can
+    never be claimed, so this can't be used to pull another user's data."""
     src = (payload or {}).get("from_profile_id")
-    uid = user["user_id"]
-    if not src or src == uid:
+    uid = owner.profile_id
+    if owner.user.get("is_demo") or not src or src == uid:
         return {"claimed": False}
-    has_data = False
-    for coll in (db.profiles, db.vehicles, db.trips, db.income, db.expenses):
-        if await coll.find_one({"profile_id": uid}):
-            has_data = True
-            break
-    if has_data:
-        return {"claimed": False}
+    if await db.users.find_one({"user_id": src}) or str(src).startswith(("user_", "demo_")):
+        raise HTTPException(status_code=403, detail="Not an anonymous device profile")
+    for name in _DATA_COLLS:
+        if await db[name].find_one({"profile_id": uid}):
+            return {"claimed": False}
     moved = 0
-    for coll in (db.profiles, db.vehicles, db.trips, db.income, db.expenses):
-        res = await coll.update_many({"profile_id": src}, {"$set": {"profile_id": uid}})
+    for name in _DATA_COLLS:
+        res = await db[name].update_many({"profile_id": src}, {"$set": {"profile_id": uid}})
         moved += res.modified_count
     return {"claimed": moved > 0, "moved": moved}
 
 
+async def _revoke_google(token_enc: Optional[str]):
+    if not token_enc or not _fernet:
+        return
+    try:
+        async with httpx.AsyncClient(timeout=10) as hc:
+            await hc.post("https://oauth2.googleapis.com/revoke", data={"token": _dec(token_enc)})
+    except Exception as e:  # best effort; the row is deleted regardless
+        logger.warning("drive token revoke failed: %s", e)
+
+
 @api_router.delete("/account")
-async def delete_account(profile_id: str = Query(...), authorization: Optional[str] = Header(None)):
-    """Permanently delete a driver's account and ALL their data.
+async def delete_account(owner: Owner = Depends(require_owner)):
+    """Permanently delete the signed-in driver's account and ALL their data.
     Required by the Apple App Store & Google Play for apps with sign-in."""
+    uid = owner.profile_id
+    row = await db.drive_tokens.find_one({"profile_id": uid})
+    if row:
+        await _revoke_google(row.get("refresh_token") or row.get("access_token"))
     deleted: dict = {}
-    for name, coll in (
-        ("profiles", db.profiles), ("vehicles", db.vehicles), ("trips", db.trips),
-        ("income", db.income), ("expenses", db.expenses), ("shifts", db.shifts),
-        ("drive_tokens", db.drive_tokens), ("ue_jobs", db.ue_jobs),
-    ):
-        res = await coll.delete_many({"profile_id": profile_id})
+    for name in _DATA_COLLS:
+        res = await db[name].delete_many({"profile_id": uid})
         deleted[name] = res.deleted_count
-    # If signed in, also remove the user record + all of their sessions.
-    if authorization and authorization.startswith("Bearer "):
-        token = authorization.split(" ", 1)[1].strip()
-        sess = await db.user_sessions.find_one({"session_token": token})
-        if sess:
-            uid = sess["user_id"]
-            await db.user_sessions.delete_many({"user_id": uid})
-            await db.users.delete_one({"user_id": uid})
-            deleted["user"] = 1
+    deleted["oauth_states"] = (await db.oauth_states.delete_many({"user_id": uid})).deleted_count \
+        + (await db.oauth_states.delete_many({"profile_id": uid})).deleted_count
+    deleted["user_sessions"] = (await db.user_sessions.delete_many({"user_id": uid})).deleted_count
+    deleted["user"] = (await db.users.delete_one({"user_id": uid})).deleted_count
     return {"ok": True, "deleted": deleted}
 
 
 # ---------------------------------------------------------------------------
-# Own-branded Google OAuth (drivergigtax.com) — backend-mediated code flow.
-# The Google consent shows the developer's own app name, not Emergent.
+# Own-branded Google OAuth (driversgigtax.app) — backend-mediated code flow.
 # ---------------------------------------------------------------------------
-GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
-GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
+def _google_client_id() -> str:
+    return os.environ.get("GOOGLE_CLIENT_ID", "")
+
+
+def _google_client_secret() -> str:
+    return os.environ.get("GOOGLE_CLIENT_SECRET", "")
+
+
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo"
@@ -255,12 +372,15 @@ async def _login_google_user(email: str, name, picture) -> str:
         await db.users.insert_one({
             "user_id": user_id, "email": email, "name": name,
             "picture": picture, "created_at": now_iso(),
+            **(await _signup_trial(email)),
         })
     return await _new_session(user_id)
 
 
 async def _new_session(user_id: str) -> str:
     session_token = uuid.uuid4().hex
+    # replaces the Mongo TTL index on user_sessions.expires_at
+    await db.user_sessions.delete_many({"expires_at": {"$lt": datetime.now(timezone.utc)}})
     await db.user_sessions.insert_one({
         "session_token": session_token, "user_id": user_id,
         "created_at": datetime.now(timezone.utc),
@@ -315,16 +435,88 @@ async def auth_apple(payload: dict = Body(...)):
     else:
         user_id = f"user_{uuid.uuid4().hex[:12]}"
         await db.users.insert_one({"user_id": user_id, "apple_sub": sub, "email": email or f"{sub}@appleid.private",
-                                   "name": name, "picture": None, "created_at": now_iso()})
+                                   "name": name, "picture": None, "created_at": now_iso(),
+                                   **(await _signup_trial(email, sub))})
     return {"session_token": await _new_session(user_id), "user_id": user_id}
 
 
+def _const_eq(got: str, expected: str) -> bool:
+    got = got or ""
+    expected = expected or ""
+    if not got or not expected or len(got) != len(expected):
+        return False
+    return hmac.compare_digest(got, expected)
+
+
+def _oauth_redirect_origins() -> set:
+    return {item.strip().rstrip("/") for item in os.environ.get("OAUTH_REDIRECT_ORIGINS", "").split(",") if item.strip()}
+
+
+def redirect_allowed(url: str) -> bool:
+    """driversgigtax:// or an https origin listed in OAUTH_REDIRECT_ORIGINS."""
+    if not url or any(c in url for c in ("\r", "\n", "\x00", "\\")):
+        return False
+    parts = urlsplit(url)
+    if parts.username or parts.password:
+        return False
+    scheme = (parts.scheme or "").lower()
+    if scheme == "driversgigtax":
+        return True
+    if scheme != "https" or not parts.hostname:
+        return False
+    if parts.port not in (None, 443):
+        origin = f"https://{parts.hostname}:{parts.port}"
+    else:
+        origin = f"https://{parts.hostname}"
+    return origin in _oauth_redirect_origins()
+
+
+_rate_buckets: Dict[str, list] = {}
+
+
+def reset_rate_limits() -> None:
+    _rate_buckets.clear()
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip() or "unknown"
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
+def _rate_limit(key: str, limit_env: str, default_limit: int, window_s: int = 60) -> None:
+    try:
+        limit = int(os.environ.get(limit_env, str(default_limit)))
+    except ValueError:
+        limit = default_limit
+    if limit <= 0:
+        return
+    now = time.monotonic()
+    hits = [t for t in _rate_buckets.get(key, []) if now - t < window_s]
+    if len(hits) >= limit:
+        raise HTTPException(status_code=429, detail="Too many requests")
+    hits.append(now)
+    _rate_buckets[key] = hits
+
+
+def _reject_demo_premium(owner: "Owner") -> None:
+    if owner.user.get("is_demo"):
+        raise HTTPException(status_code=403, detail="Demo accounts can't use this feature")
+
+
 @api_router.post("/auth/demo")
-async def auth_demo():
-    """Guest demo (App Store reviewers / try-before-sign-in). Every call creates
-    a fresh, isolated demo account pre-filled with realistic sample data, so
-    visitors never see each other's data. Demo accounts expire after 24 h and
-    stale ones are purged here."""
+async def auth_demo(request: Request, x_demo_review_secret: Optional[str] = Header(None)):
+    """Reviewer demo. Off unless DEMO_ENABLED=true and the request carries
+    X-Demo-Review-Secret matching DEMO_REVIEW_SECRET. Demo accounts are not
+    entitled to Ask or receipt scan."""
+    _rate_limit(f"demo:{_client_ip(request)}", "DEMO_RATE_LIMIT", 5)
+    if not subs._env_bool("DEMO_ENABLED", False):
+        raise HTTPException(status_code=404, detail="Not found")
+    if not _const_eq(x_demo_review_secret or "", os.environ.get("DEMO_REVIEW_SECRET") or ""):
+        raise HTTPException(status_code=401, detail="Demo access denied")
     from datetime import date as _date
     cutoff = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
     stale = [u["user_id"] async for u in db.users.find({"is_demo": True, "created_at": {"$lt": cutoff}}, {"user_id": 1})]
@@ -335,8 +527,9 @@ async def auth_demo():
         await db.users.delete_many({"user_id": {"$in": stale}})
 
     uid = f"demo_{uuid.uuid4().hex[:12]}"
-    await db.users.insert_one({"user_id": uid, "email": f"{uid}@demo.gigtax.app", "name": "Demo Driver",
-                               "picture": None, "is_demo": True, "created_at": now_iso()})
+    await db.users.insert_one({"user_id": uid, "email": f"{uid}@demo.driversgigtax.app", "name": "Demo Driver",
+                               "picture": None, "is_demo": True, "created_at": now_iso(),
+                               **subs.new_user_fields()})
     today = _date.today()
     d = lambda n: (today - timedelta(days=n)).isoformat()  # noqa: E731
     veh = Vehicle(profile_id=uid, name="Demo car", registration="DEMO01", make_model="Toyota Camry Hybrid",
@@ -382,37 +575,56 @@ async def auth_demo():
     return {"session_token": token, "user_id": uid}
 
 
-@api_router.get("/auth/google/start")
-async def google_start(request: Request, app_redirect: str = Query(...),
-                       backup: int = Query(0), profile_id: Optional[str] = Query(None),
-                       state: Optional[str] = Query(None)):
-    if not GOOGLE_CLIENT_ID:
+class GoogleStartIn(BaseModel):
+    app_redirect: str
+    backup: int = 0
+    ticket: Optional[str] = None
+
+
+class GooglePollIn(BaseModel):
+    state: str
+    poll_secret: str = ""
+
+
+@api_router.post("/auth/google/start")
+async def google_start(request: Request, body: GoogleStartIn):
+    """Begin Google OAuth. Returns JSON only: the Google URL (which carries the
+    server-generated state) and a poll secret that is never placed on a URL.
+    app_redirect must be driversgigtax:// or an https origin in
+    OAUTH_REDIRECT_ORIGINS. Anything else is 400 and is not stored."""
+    if not redirect_allowed(body.app_redirect):
+        raise HTTPException(status_code=400, detail="Invalid redirect")
+    if body.backup:
+        owner = await require_owner_or_ticket(request, request.headers.get("authorization"), body.ticket)
+        profile_id = owner.profile_id
+    else:
+        profile_id = None
+    if not _google_client_id():
         raise HTTPException(status_code=500, detail="Google login not configured")
-    from urllib.parse import urlencode
-    # The app may supply its own `state` so it can poll for the result (robust
-    # against Android dropping the deep-link payload on the way back).
-    state = state or uuid.uuid4().hex
+    state = secrets.token_urlsafe(32)
+    poll_secret = secrets.token_urlsafe(32)
+    await db.oauth_states.delete_many(
+        {"created_at": {"$lt": datetime.now(timezone.utc) - timedelta(minutes=10)}})
     await db.oauth_states.insert_one({
-        "state": state, "app_redirect": app_redirect,
-        "backup": bool(backup), "profile_id": profile_id,
+        "state": state, "app_redirect": body.app_redirect, "poll_secret": poll_secret,
+        "backup": bool(body.backup), "profile_id": profile_id,
         "created_at": datetime.now(timezone.utc),
     })
     redirect_uri = f"{_public_base(request)}/api/auth/google/callback"
-    p = {
-        "client_id": GOOGLE_CLIENT_ID,
+    params = {
+        "client_id": _google_client_id(),
         "redirect_uri": redirect_uri,
         "response_type": "code",
         "scope": "openid email profile",
         "state": state,
         "prompt": "select_account",
     }
-    if backup:
-        # Add Drive scope + request a refresh token for unattended backups.
-        p["scope"] = "openid email profile https://www.googleapis.com/auth/drive.file"
-        p["access_type"] = "offline"
-        p["include_granted_scopes"] = "true"
-        p["prompt"] = "consent"  # force refresh_token on re-consent
-    return RedirectResponse(f"{GOOGLE_AUTH_URL}?{urlencode(p)}")
+    if body.backup:
+        params["scope"] = "openid email profile https://www.googleapis.com/auth/drive.file"
+        params["access_type"] = "offline"
+        params["include_granted_scopes"] = "true"
+        params["prompt"] = "consent"
+    return {"auth_url": f"{GOOGLE_AUTH_URL}?{urlencode(params)}", "state": state, "poll_secret": poll_secret}
 
 
 @api_router.get("/auth/google/callback")
@@ -421,10 +633,13 @@ async def google_callback(request: Request, code: Optional[str] = Query(None),
     st = await db.oauth_states.find_one({"state": state}) if state else None
     app_redirect = (st or {}).get("app_redirect") or ""
 
+    def _must_allow():
+        # Re-check at the bounce so a stored value can never become an open redirect.
+        if not redirect_allowed(app_redirect):
+            raise HTTPException(status_code=400, detail="Invalid redirect")
+
     async def finish(fragment: str, *, keep: bool = False, session_token: str = None):
-        # Persist the result on the state doc so the app can POLL for it (this is
-        # the reliable path on Android, where the deep-link payload is often
-        # dropped). Non-login flows delete the state immediately.
+        _must_allow()
         if state:
             if keep and session_token:
                 await db.oauth_states.update_one(
@@ -436,36 +651,34 @@ async def google_callback(request: Request, code: Optional[str] = Query(None),
         return bounce(fragment)
 
     def bounce(fragment: str):
-        # Web (http/https): browsers preserve the fragment, a normal 302 works.
-        if app_redirect.startswith("http://") or app_redirect.startswith("https://"):
+        _must_allow()
+        # The session token is never put on this URL. The app polls with the
+        # secret it received in the JSON start response.
+        if app_redirect.startswith("https://"):
             return RedirectResponse(f"{app_redirect}#{fragment}")
-        # Native custom scheme (e.g. frontend://): Android DROPS the URL fragment
-        # when it hands a custom-scheme intent to the app, so a `#token` payload is
-        # lost and the user lands back on the sign-in screen. Pass it as a QUERY
-        # param instead (reliably preserved); the app parses both `?` and `#`.
         sep = "&" if "?" in app_redirect else "?"
         target = f"{app_redirect}{sep}{fragment}"
-        import json as _json
-        t = _json.dumps(target)
-        html = f"""<!doctype html><html><head>
+        safe = html.escape(target, quote=True)
+        script_url = json.dumps(target).replace("<", "\\u003c").replace(">", "\\u003e")
+        page = f"""<!doctype html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="0;url={target}">
-<script>window.location.replace({t});setTimeout(function(){{window.location.href={t};}},400);</script>
+<meta http-equiv="refresh" content="0;url={safe}">
+<script>window.location.replace({script_url});setTimeout(function(){{window.location.href={script_url};}},400);</script>
 <style>body{{font-family:-apple-system,Roboto,Helvetica,sans-serif;background:#0A1420;color:#fff;
 display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;text-align:center;padding:24px}}
 a{{color:#0A1420;background:#4FC3F7;font-size:17px;font-weight:600;text-decoration:none;padding:14px 28px;
 border-radius:12px;margin-top:24px;display:inline-block}}p{{opacity:.7;font-size:15px}}</style>
 </head><body><div><p>Signing you in…</p>
-<a href="{target}">Return to Drivers Gig Tax</a></div></body></html>"""
-        return HTMLResponse(html)
+<a href="{safe}">Return to Drivers Gig Tax</a></div></body></html>"""
+        return HTMLResponse(page)
 
     if error or not code or not st:
         return await finish("auth_error=1")
     redirect_uri = f"{_public_base(request)}/api/auth/google/callback"
     async with httpx.AsyncClient(timeout=15) as hc:
         tok = await hc.post(GOOGLE_TOKEN_URL, data={
-            "code": code, "client_id": GOOGLE_CLIENT_ID,
-            "client_secret": GOOGLE_CLIENT_SECRET, "redirect_uri": redirect_uri,
+            "code": code, "client_id": _google_client_id(),
+            "client_secret": _google_client_secret(), "redirect_uri": redirect_uri,
             "grant_type": "authorization_code",
         })
         if tok.status_code != 200:
@@ -480,30 +693,27 @@ border-radius:12px;margin-top:24px;display:inline-block}}p{{opacity:.7;font-size
     if not email:
         return await finish("auth_error=noemail")
 
-    # Drive-backup connect: persist the encrypted refresh/access token for this
-    # profile so the backend can upload backups on the user's behalf later.
     if st.get("backup") and st.get("profile_id"):
         await _save_drive_tokens(st["profile_id"], tokjson, email)
         return await finish("drive_connected=1")
 
     session_token = await _login_google_user(email, info.get("name"), info.get("picture"))
-    return await finish(f"session_token={session_token}", keep=True, session_token=session_token)
+    return await finish("signed_in=1", keep=True, session_token=session_token)
 
 
-@api_router.get("/auth/google/poll")
-async def google_poll(state: str = Query(...)):
-    """The app polls this with the `state` it generated for /start. Once Google
-    sign-in completes on the backend, the minted session token is returned here
-    (and consumed). This is the reliable path on Android, where the deep-link
-    payload is frequently dropped on the way back into the app."""
-    doc = await db.oauth_states.find_one({"state": state})
-    if not doc:
-        return {"status": "expired"}
+@api_router.post("/auth/google/poll")
+async def google_poll(body: GooglePollIn):
+    """Return the session token only to the caller that holds the poll secret
+    from POST /auth/google/start. The secret is not accepted on the query string."""
+    doc = await db.oauth_states.find_one({"state": body.state})
+    expected = (doc or {}).get("poll_secret") or ""
+    if not doc or not _const_eq(body.poll_secret or "", expected):
+        raise HTTPException(status_code=401, detail="Invalid poll")
     token = doc.get("session_token")
-    if token:
-        await db.oauth_states.delete_one({"state": state})
-        return {"status": "ready", "session_token": token}
-    return {"status": "pending"}
+    if not token:
+        return {"status": "pending"}
+    await db.oauth_states.delete_one({"state": body.state})
+    return {"status": "ready", "session_token": token}
 
 
 
@@ -550,7 +760,7 @@ async def _drive_access_token(profile_id: str) -> str:
         return _dec(row["access_token"])
     async with httpx.AsyncClient(timeout=20) as hc:
         r = await hc.post(GOOGLE_TOKEN_URL, data={
-            "client_id": GOOGLE_CLIENT_ID, "client_secret": GOOGLE_CLIENT_SECRET,
+            "client_id": _google_client_id(), "client_secret": _google_client_secret(),
             "refresh_token": _dec(row["refresh_token"]), "grant_type": "refresh_token",
         })
     if r.status_code != 200:
@@ -708,7 +918,8 @@ async def backup_profile(profile_id: str) -> dict:
 
 
 @api_router.get("/backups/status")
-async def backup_status(profile_id: str = Query(...)):
+async def backup_status(owner: Owner = Depends(require_owner)):
+    profile_id = owner.profile_id
     row = await db.drive_tokens.find_one({"profile_id": profile_id})
     if not row:
         return {"connected": False}
@@ -745,9 +956,10 @@ async def _backup_job(profile_id: str):
 
 
 @api_router.post("/backups/google-drive")
-async def run_backup(profile_id: str = Query(...)):
+async def run_backup(owner: Owner = Depends(require_owner)):
     """Starts the backup in the background and returns immediately (large
     receipt sets used to exceed the request timeout). Poll /backups/status."""
+    profile_id = owner.profile_id
     if not _fernet:
         raise HTTPException(503, "Backups aren't configured on the server (DRIVE_ENCRYPTION_KEY missing)")
     row = await db.drive_tokens.find_one({"profile_id": profile_id})
@@ -763,7 +975,8 @@ async def run_backup(profile_id: str = Query(...)):
 
 
 @api_router.post("/backups/disconnect")
-async def disconnect_backup(profile_id: str = Query(...)):
+async def disconnect_backup(owner: Owner = Depends(require_owner)):
+    profile_id = owner.profile_id
     await db.drive_tokens.delete_one({"profile_id": profile_id})
     return {"connected": False}
 
@@ -794,7 +1007,10 @@ async def restore_profile(profile_id: str) -> dict:
             doc = dict(it)
             doc.pop("_id", None)
             doc["profile_id"] = profile_id  # attach to the current driver
-            await coll.replace_one({"id": doc["id"]}, doc, upsert=True)
+            cur = await coll.find_one({"id": doc["id"]})
+            if cur and cur.get("profile_id") != profile_id:
+                continue  # id belongs to someone else — never overwrite it
+            await coll.replace_one({"id": doc["id"], "profile_id": profile_id}, doc, upsert=True)
             n += 1
         counts[key] = n
 
@@ -809,7 +1025,8 @@ async def restore_profile(profile_id: str) -> dict:
 
 
 @api_router.post("/backups/restore")
-async def run_restore(profile_id: str = Query(...)):
+async def run_restore(owner: Owner = Depends(require_owner)):
+    profile_id = owner.profile_id
     return await restore_profile(profile_id)
 
 
@@ -922,6 +1139,31 @@ class Expense(BaseModel):
     note: Optional[str] = None
     liters: Optional[float] = None  # fuel volume (litres), for fuel receipts
     gst: Optional[float] = None  # GST amount as shown on the invoice; None = "no gst"
+    txn_time: Optional[str] = None          # HH:MM on the receipt
+    receipt_number: Optional[str] = None
+    abn: Optional[str] = None
+    card_last4: Optional[str] = None
+    pump: Optional[str] = None
+    # Filled by receipt_dupes.enrich_expense. Optional so older rows still load.
+    image_sha256: Optional[str] = None
+    image_dhash: Optional[str] = None
+    image_dhash_rots: Optional[List[str]] = None
+    image_ahash: Optional[str] = None
+    image_ahash_rots: Optional[List[str]] = None
+    client_dhash: Optional[str] = None
+    client_dhash_rots: Optional[List[str]] = None
+    client_ahash: Optional[str] = None
+    client_ahash_rots: Optional[List[str]] = None
+    amount_cents: Optional[int] = None
+    norm_date: Optional[str] = None
+    norm_time: Optional[str] = None
+    norm_abn: Optional[str] = None
+    norm_receipt_number: Optional[str] = None
+    merchant_key: Optional[str] = None
+    norm_card_last4: Optional[str] = None
+    norm_litres: Optional[float] = None
+    norm_pump: Optional[str] = None
+    dupe_keep_with: Optional[List[str]] = None
     receipt_image: Optional[str] = None  # base64
     created_at: str = Field(default_factory=now_iso)
 
@@ -1010,12 +1252,14 @@ async def _set_active(profile_id: str, vehicle_id: str):
 
 
 @api_router.get("/vehicles")
-async def list_vehicles(profile_id: str = Query(...)):
+async def list_vehicles(owner: Owner = Depends(require_owner)):
+    profile_id = owner.profile_id
     return await ensure_vehicles(profile_id)
 
 
 @api_router.post("/vehicles")
-async def add_vehicle(payload: dict):
+async def add_vehicle(payload: dict, owner: Owner = Depends(require_entitled)):
+    payload = _own_payload(payload, owner)
     existing = await ensure_vehicles(payload["profile_id"])
     make_first_active = payload.get("is_active") or len(existing) == 0
     obj = Vehicle(**payload)
@@ -1027,27 +1271,35 @@ async def add_vehicle(payload: dict):
 
 
 @api_router.put("/vehicles/{vehicle_id}")
-async def update_vehicle(vehicle_id: str, payload: dict):
-    existing = await db.vehicles.find_one({"id": vehicle_id})
+async def update_vehicle(vehicle_id: str, payload: dict, owner: Owner = Depends(require_entitled)):
+    payload = _own_payload(payload, owner)
+    existing = await db.vehicles.find_one({"id": vehicle_id, "profile_id": owner.profile_id})
     if not existing:
         raise HTTPException(404, "vehicle not found")
     base = clean(existing)
     base.update(payload)
+    base["id"] = vehicle_id
     obj = Vehicle(**base)
-    await db.vehicles.update_one({"id": vehicle_id}, {"$set": obj.model_dump()})
+    await db.vehicles.update_one({"id": vehicle_id, "profile_id": owner.profile_id}, {"$set": obj.model_dump()})
     if obj.is_active:
         await _set_active(obj.profile_id, vehicle_id)
     return await ensure_vehicles(obj.profile_id)
 
 
 @api_router.post("/vehicles/{vehicle_id}/activate")
-async def activate_vehicle(vehicle_id: str, profile_id: str = Query(...)):
+async def activate_vehicle(vehicle_id: str, owner: Owner = Depends(require_entitled)):
+    profile_id = owner.profile_id
+    if not await db.vehicles.find_one({"id": vehicle_id, "profile_id": profile_id}):
+        raise HTTPException(404, "vehicle not found")
     await _set_active(profile_id, vehicle_id)
     return await ensure_vehicles(profile_id)
 
 
 @api_router.delete("/vehicles/{vehicle_id}")
-async def delete_vehicle(vehicle_id: str, profile_id: str = Query(...)):
+async def delete_vehicle(vehicle_id: str, owner: Owner = Depends(require_entitled)):
+    profile_id = owner.profile_id
+    if not await db.vehicles.find_one({"id": vehicle_id, "profile_id": profile_id}):
+        raise HTTPException(404, "vehicle not found")
     all_v = await ensure_vehicles(profile_id)
     if len(all_v) <= 1:
         raise HTTPException(400, "You must keep at least one vehicle")
@@ -1063,7 +1315,8 @@ async def delete_vehicle(vehicle_id: str, profile_id: str = Query(...)):
 # Profile
 # ---------------------------------------------------------------------------
 @api_router.get("/profile")
-async def get_profile(profile_id: str = Query(...)):
+async def get_profile(owner: Owner = Depends(require_owner)):
+    profile_id = owner.profile_id
     doc = await db.profiles.find_one({"profile_id": profile_id})
     if not doc:
         prof = Profile(profile_id=profile_id)
@@ -1073,10 +1326,9 @@ async def get_profile(profile_id: str = Query(...)):
 
 
 @api_router.put("/profile")
-async def save_profile(payload: dict):
-    profile_id = payload.get("profile_id")
-    if not profile_id:
-        raise HTTPException(400, "profile_id required")
+async def save_profile(payload: dict, owner: Owner = Depends(require_entitled)):
+    payload = _own_payload(payload, owner)
+    profile_id = owner.profile_id
     existing = await db.profiles.find_one({"profile_id": profile_id})
     base = clean(existing) if existing else Profile(profile_id=profile_id).model_dump()
     base.update(payload)
@@ -1097,13 +1349,14 @@ async def _list(coll, profile_id):
 
 # Trips
 @api_router.get("/trips")
-async def list_trips(profile_id: str = Query(...)):
+async def list_trips(owner: Owner = Depends(require_owner)):
+    profile_id = owner.profile_id
     return await _list("trips", profile_id)
 
 
 @api_router.post("/trips")
-async def add_trip(payload: dict):
-    obj = Trip(**payload)
+async def add_trip(payload: dict, owner: Owner = Depends(require_entitled)):
+    obj = Trip(**_own_payload(payload, owner))
     # Block the same physical drive being logged twice (manual GPS shift +
     # auto-detect, double taps): reject any trip whose time window overlaps an
     # existing timed trip for this driver. ISO-UTC strings compare correctly.
@@ -1120,69 +1373,185 @@ async def add_trip(payload: dict):
 
 
 @api_router.put("/trips/{item_id}")
-async def update_trip(item_id: str, payload: dict):
-    existing = await db.trips.find_one({"id": item_id})
+async def update_trip(item_id: str, payload: dict, owner: Owner = Depends(require_entitled)):
+    payload = _own_payload(payload, owner)
+    existing = await db.trips.find_one({"id": item_id, "profile_id": owner.profile_id})
     if not existing:
         raise HTTPException(404, "trip not found")
-    base = clean(existing); base.update(payload)
+    base = clean(existing); base.update(payload); base["id"] = item_id
     obj = Trip(**base)
-    await db.trips.update_one({"id": item_id}, {"$set": obj.model_dump()})
+    await db.trips.update_one({"id": item_id, "profile_id": owner.profile_id}, {"$set": obj.model_dump()})
     return clean(obj.model_dump())
 
 
 @api_router.delete("/trips/{item_id}")
-async def delete_trip(item_id: str):
-    await db.trips.delete_one({"id": item_id})
+async def delete_trip(item_id: str, owner: Owner = Depends(require_entitled)):
+    res = await db.trips.delete_one({"id": item_id, "profile_id": owner.profile_id})
+    if not res.deleted_count:
+        raise HTTPException(404, "trip not found")
     return {"ok": True}
 
 
 # Income
 @api_router.get("/income")
-async def list_income(profile_id: str = Query(...)):
+async def list_income(owner: Owner = Depends(require_owner)):
+    profile_id = owner.profile_id
     return await _list("income", profile_id)
 
 
 @api_router.post("/income")
-async def add_income(payload: dict):
-    obj = Income(**payload)
+async def add_income(payload: dict, owner: Owner = Depends(require_entitled)):
+    obj = Income(**_own_payload(payload, owner))
     await db.income.insert_one(obj.model_dump())
     return clean(obj.model_dump())
 
 
 @api_router.put("/income/{item_id}")
-async def update_income(item_id: str, payload: dict):
-    existing = await db.income.find_one({"id": item_id})
+async def update_income(item_id: str, payload: dict, owner: Owner = Depends(require_entitled)):
+    payload = _own_payload(payload, owner)
+    existing = await db.income.find_one({"id": item_id, "profile_id": owner.profile_id})
     if not existing:
         raise HTTPException(404, "income not found")
-    base = clean(existing); base.update(payload)
+    base = clean(existing); base.update(payload); base["id"] = item_id
     obj = Income(**base)
-    await db.income.update_one({"id": item_id}, {"$set": obj.model_dump()})
+    await db.income.update_one({"id": item_id, "profile_id": owner.profile_id}, {"$set": obj.model_dump()})
     return clean(obj.model_dump())
 
 
 @api_router.delete("/income/{item_id}")
-async def delete_income(item_id: str):
-    await db.income.delete_one({"id": item_id})
+async def delete_income(item_id: str, owner: Owner = Depends(require_entitled)):
+    res = await db.income.delete_one({"id": item_id, "profile_id": owner.profile_id})
+    if not res.deleted_count:
+        raise HTTPException(404, "income not found")
     return {"ok": True}
 
 
 # Expenses
-@api_router.get("/expenses")
-async def list_expenses(profile_id: str = Query(...)):
-    # Receipt photos are large base64 blobs — leave them out of the list and
-    # just flag which expenses have one. The photo loads via GET /expenses/{id}.
-    docs = await db.expenses.aggregate([
-        {"$match": {"profile_id": profile_id}},
-        {"$sort": {"date": -1}},
-        {"$limit": 2000},
-        {"$addFields": {"has_receipt": {"$gt": [{"$strLenBytes": {"$ifNull": ["$receipt_image", ""]}}, 0]}}},
-        {"$project": {"receipt_image": 0}},
-    ]).to_list(2000)
+def _store_expense(payload: dict) -> tuple:
+    """Validate, hash and normalise. ``keep_with`` is not stored on the row;
+    the caller records the pair after the id exists."""
+    data = dict(payload)
+    keep_with = [str(x) for x in (data.pop("keep_with", None) or []) if x]
+    data.pop("exclude_id", None)
+    data.pop("image_base64", None)
+    data.pop("duplicate", None)
+    data.pop("duplicate_skipped", None)
+    obj = Expense(**data)
+    stored = obj.model_dump()
+    stored = receipt_dupes.enrich_expense(stored, keep_hashes_without_image=False)
+    stored.pop("_time_mins", None)
+    return stored, keep_with
+
+
+async def _candidate_expenses(profile_id: str) -> list:
+    docs = await db.expenses.find({"profile_id": profile_id}, {"receipt_image": 0}).to_list(2000)
     return [clean(d) for d in docs]
 
 
+async def _with_thumb(profile_id: str, report: dict) -> Optional[dict]:
+    if not report or not report.get("level"):
+        return None
+    match = dict(report.get("match") or {})
+    if match.get("id"):
+        full = await db.expenses.find_one({"id": match["id"], "profile_id": profile_id})
+        image = (full or {}).get("receipt_image")
+        match["has_receipt"] = bool(image)
+        thumb = receipt_dupes.thumb_base64(image)
+        if thumb:
+            match["thumb"] = thumb
+    return {
+        "skipped": False,
+        "level": report["level"],
+        "reason": report["reason"],
+        "distance": report.get("distance"),
+        "match": match,
+    }
+
+
+async def _remember_keeps(profile_id: str, new_id: str, other_ids: list) -> list:
+    """Record that this driver wants both expenses kept. The pair is not flagged again."""
+    linked = []
+    for oid in other_ids:
+        if not oid or oid == new_id or oid in linked:
+            continue
+        other = await db.expenses.find_one({"id": oid, "profile_id": profile_id}, {"receipt_image": 0})
+        if not other:
+            continue
+        linked.append(oid)
+        await db.expenses.update_one(
+            {"id": oid, "profile_id": profile_id},
+            {"$set": {"dupe_keep_with": receipt_dupes.remembered_keep_ids(other.get("dupe_keep_with"), new_id)}},
+        )
+    return linked
+
+
+@api_router.get("/expenses")
+async def list_expenses(owner: Owner = Depends(require_owner)):
+    profile_id = owner.profile_id
+    # Receipt photos are large base64 blobs — leave them out of the list and
+    # just flag which expenses have one. The photo loads via GET /expenses/{id}.
+    docs = await db.expenses.find({"profile_id": profile_id}).sort("date", -1).to_list(2000)
+    out = []
+    for d in docs:
+        d = clean(d)
+        d["has_receipt"] = bool(d.pop("receipt_image", None) or "")
+        out.append(d)
+    return out
+
+
+@api_router.post("/expenses/check")
+async def check_expense(payload: dict, owner: Owner = Depends(require_entitled)):
+    """Review-screen check. Does not save and does not call the vision model."""
+    payload = _own_payload(dict(payload or {}), owner)
+    keep_with = payload.pop("keep_with", None) or []
+    exclude_id = payload.pop("exclude_id", None)
+    image = payload.pop("image_base64", None)
+    if image and not payload.get("receipt_image"):
+        payload["receipt_image"] = image
+    _limit_receipt(payload.get("receipt_image"))
+    prepared = receipt_dupes.enrich_expense(payload, keep_hashes_without_image=True)
+    report = receipt_dupes.match_expense(
+        prepared, await _candidate_expenses(owner.profile_id), keep_with=keep_with, exclude_id=exclude_id)
+    duplicate = await _with_thumb(owner.profile_id, report)
+    return {
+        "skipped": report["skipped"],
+        "level": report["level"],
+        "reason": report["reason"],
+        "distance": report.get("distance"),
+        "match": (duplicate or {}).get("match") if duplicate else None,
+        "duplicate": duplicate,
+        "candidate": {
+            "image_sha256": prepared.get("image_sha256"),
+            "image_dhash": prepared.get("image_dhash"),
+            "image_ahash": prepared.get("image_ahash"),
+            "image_dhash_rots": prepared.get("image_dhash_rots"),
+            "image_ahash_rots": prepared.get("image_ahash_rots"),
+        },
+    }
+
+
+@api_router.post("/expenses/backfill")
+async def backfill_expenses(owner: Owner = Depends(require_entitled)):
+    """Fill hashes and normalised fields for this driver's existing receipt images.
+    Safe to call twice; the second call changes nothing."""
+    docs = [clean(d) for d in await db.expenses.find({"profile_id": owner.profile_id}).to_list(5000)]
+    result = receipt_dupes.backfill_documents(docs)
+    original_ids = {id(d) for d in docs}
+    changed = 0
+    for doc in result["documents"]:
+        if id(doc) in original_ids:
+            continue
+        stored = dict(doc)
+        stored.pop("_time_mins", None)
+        await db.expenses.update_one(
+            {"id": stored["id"], "profile_id": owner.profile_id}, {"$set": stored})
+        changed += 1
+    return {"updated": changed, "unchanged": len(docs) - changed}
+
+
 @api_router.get("/expenses/{item_id}")
-async def get_expense(item_id: str, profile_id: str = Query(...)):
+async def get_expense(item_id: str, owner: Owner = Depends(require_owner)):
+    profile_id = owner.profile_id
     doc = await db.expenses.find_one({"id": item_id, "profile_id": profile_id})
     if not doc:
         raise HTTPException(404, "expense not found")
@@ -1190,56 +1559,99 @@ async def get_expense(item_id: str, profile_id: str = Query(...)):
 
 
 @api_router.post("/expenses")
-async def add_expense(payload: dict):
-    obj = Expense(**payload)
-    await db.expenses.insert_one(obj.model_dump())
-    return clean(obj.model_dump())
+async def add_expense(payload: dict, owner: Owner = Depends(require_entitled)):
+    payload = _own_payload(payload, owner)
+    _limit_receipt(payload.get("receipt_image"))
+    stored, keep_with = _store_expense(payload)
+    report = receipt_dupes.match_expense(
+        stored, await _candidate_expenses(owner.profile_id), keep_with=keep_with)
+    await db.expenses.insert_one(stored)
+    if keep_with:
+        linked = await _remember_keeps(owner.profile_id, stored["id"], keep_with)
+        if linked:
+            stored["dupe_keep_with"] = linked
+            await db.expenses.update_one(
+                {"id": stored["id"], "profile_id": owner.profile_id},
+                {"$set": {"dupe_keep_with": linked}})
+            report = receipt_dupes.match_expense(
+                stored, await _candidate_expenses(owner.profile_id),
+                keep_with=linked, exclude_id=stored["id"])
+    # Likely and possible matches are information. Saving is never rejected.
+    body = receipt_dupes.attach_duplicate(stored, report)
+    duplicate = await _with_thumb(owner.profile_id, report)
+    body["duplicate"] = duplicate
+    if duplicate is None:
+        body["duplicate_skipped"] = bool(report.get("skipped"))
+    return body
 
 
 @api_router.put("/expenses/{item_id}")
-async def update_expense(item_id: str, payload: dict):
-    existing = await db.expenses.find_one({"id": item_id})
+async def update_expense(item_id: str, payload: dict, owner: Owner = Depends(require_entitled)):
+    payload = _own_payload(payload, owner)
+    _limit_receipt(payload.get("receipt_image"))
+    existing = await db.expenses.find_one({"id": item_id, "profile_id": owner.profile_id})
     if not existing:
         raise HTTPException(404, "expense not found")
-    base = clean(existing); base.update(payload)
-    obj = Expense(**base)
-    await db.expenses.update_one({"id": item_id}, {"$set": obj.model_dump()})
-    return clean(obj.model_dump())
+    base = clean(existing)
+    base.update(payload)
+    base["id"] = item_id
+    stored, keep_with = _store_expense(base)
+    stored["id"] = item_id
+    await db.expenses.update_one({"id": item_id, "profile_id": owner.profile_id}, {"$set": stored})
+    if keep_with:
+        linked = await _remember_keeps(owner.profile_id, item_id, keep_with)
+        if linked:
+            merged = list(dict.fromkeys([*(stored.get("dupe_keep_with") or []), *linked]))
+            stored["dupe_keep_with"] = merged
+            await db.expenses.update_one(
+                {"id": item_id, "profile_id": owner.profile_id},
+                {"$set": {"dupe_keep_with": merged}})
+    report = receipt_dupes.match_expense(
+        stored, await _candidate_expenses(owner.profile_id), keep_with=keep_with, exclude_id=item_id)
+    body = receipt_dupes.attach_duplicate(stored, report)
+    body["duplicate"] = await _with_thumb(owner.profile_id, report)
+    return body
 
 
 @api_router.delete("/expenses/{item_id}")
-async def delete_expense(item_id: str):
-    await db.expenses.delete_one({"id": item_id})
+async def delete_expense(item_id: str, owner: Owner = Depends(require_entitled)):
+    res = await db.expenses.delete_one({"id": item_id, "profile_id": owner.profile_id})
+    if not res.deleted_count:
+        raise HTTPException(404, "expense not found")
     return {"ok": True}
 
 
 # Shifts — manually logged online hours
 @api_router.get("/shifts")
-async def list_shifts(profile_id: str = Query(...)):
+async def list_shifts(owner: Owner = Depends(require_owner)):
+    profile_id = owner.profile_id
     return await _list("shifts", profile_id)
 
 
 @api_router.post("/shifts")
-async def add_shift(payload: dict):
-    obj = Shift(**payload)
+async def add_shift(payload: dict, owner: Owner = Depends(require_entitled)):
+    obj = Shift(**_own_payload(payload, owner))
     await db.shifts.insert_one(obj.model_dump())
     return clean(obj.model_dump())
 
 
 @api_router.put("/shifts/{item_id}")
-async def update_shift(item_id: str, payload: dict):
-    existing = await db.shifts.find_one({"id": item_id})
+async def update_shift(item_id: str, payload: dict, owner: Owner = Depends(require_entitled)):
+    payload = _own_payload(payload, owner)
+    existing = await db.shifts.find_one({"id": item_id, "profile_id": owner.profile_id})
     if not existing:
         raise HTTPException(404, "shift not found")
-    base = clean(existing); base.update(payload)
+    base = clean(existing); base.update(payload); base["id"] = item_id
     obj = Shift(**base)
-    await db.shifts.update_one({"id": item_id}, {"$set": obj.model_dump()})
+    await db.shifts.update_one({"id": item_id, "profile_id": owner.profile_id}, {"$set": obj.model_dump()})
     return clean(obj.model_dump())
 
 
 @api_router.delete("/shifts/{item_id}")
-async def delete_shift(item_id: str):
-    await db.shifts.delete_one({"id": item_id})
+async def delete_shift(item_id: str, owner: Owner = Depends(require_entitled)):
+    res = await db.shifts.delete_one({"id": item_id, "profile_id": owner.profile_id})
+    if not res.deleted_count:
+        raise HTTPException(404, "shift not found")
     return {"ok": True}
 
 
@@ -1261,19 +1673,21 @@ async def _load_all(profile_id):
 
 
 @api_router.get("/reports")
-async def reports(profile_id: str = Query(...),
+async def reports(owner: Owner = Depends(require_owner),
                   period: str = Query("quarter"),
                   ref_date: Optional[str] = Query(None)):
+    profile_id = owner.profile_id
     profile, trips, income, expenses, vehicles = await _load_all(profile_id)
     ref = taxlib.parse_date(ref_date) if ref_date else date.today()
     return taxlib.compute_report(profile, trips, income, expenses, period, ref, vehicles)
 
 
 @api_router.get("/reports/analytics")
-async def reports_analytics(profile_id: str = Query(...),
+async def reports_analytics(owner: Owner = Depends(require_owner),
                             start: str = Query(...), end: str = Query(...),
                             providers: Optional[str] = Query(None),
                             vehicle_id: Optional[str] = Query(None)):
+    profile_id = owner.profile_id
     profile, trips, income, expenses, vehicles = await _load_all(profile_id)
     shifts = [clean(s) for s in await db.shifts.find({"profile_id": profile_id}).to_list(5000)]
     s = taxlib.parse_date(start)
@@ -1284,14 +1698,16 @@ async def reports_analytics(profile_id: str = Query(...),
 
 
 @api_router.get("/dashboard")
-async def dashboard(profile_id: str = Query(...), ref_date: Optional[str] = Query(None)):
+async def dashboard(owner: Owner = Depends(require_owner), ref_date: Optional[str] = Query(None)):
+    profile_id = owner.profile_id
     profile, trips, income, expenses, vehicles = await _load_all(profile_id)
     ref = taxlib.parse_date(ref_date) if ref_date else date.today()
     return taxlib.dashboard(profile, trips, income, expenses, ref, vehicles)
 
 
 @api_router.get("/performance")
-async def performance(profile_id: str = Query(...), ref_date: Optional[str] = Query(None)):
+async def performance(owner: Owner = Depends(require_owner), ref_date: Optional[str] = Query(None)):
+    profile_id = owner.profile_id
     profile, trips, income, expenses, vehicles = await _load_all(profile_id)
     shifts = [clean(s) for s in await db.shifts.find({"profile_id": profile_id}).to_list(5000)]
     ref = taxlib.parse_date(ref_date) if ref_date else date.today()
@@ -1299,7 +1715,8 @@ async def performance(profile_id: str = Query(...), ref_date: Optional[str] = Qu
 
 
 @api_router.get("/insights")
-async def insights(profile_id: str = Query(...), ref_date: Optional[str] = Query(None)):
+async def insights(owner: Owner = Depends(require_owner), ref_date: Optional[str] = Query(None)):
+    profile_id = owner.profile_id
     profile, trips, income, expenses, vehicles = await _load_all(profile_id)
     shifts = [clean(s) for s in await db.shifts.find({"profile_id": profile_id}).to_list(5000)]
     ref = taxlib.parse_date(ref_date) if ref_date else date.today()
@@ -1307,8 +1724,9 @@ async def insights(profile_id: str = Query(...), ref_date: Optional[str] = Query
 
 
 @api_router.get("/money")
-async def money(profile_id: str = Query(...), period: str = Query("week"),
+async def money(owner: Owner = Depends(require_owner), period: str = Query("week"),
                 ref_date: Optional[str] = Query(None)):
+    profile_id = owner.profile_id
     profile, trips, income, expenses, vehicles = await _load_all(profile_id)
     shifts = [clean(s) for s in await db.shifts.find({"profile_id": profile_id}).to_list(5000)]
     ref = taxlib.parse_date(ref_date) if ref_date else date.today()
@@ -1317,10 +1735,11 @@ async def money(profile_id: str = Query(...), period: str = Query("week"),
 
 
 @api_router.get("/tax-mileage")
-async def tax_mileage(profile_id: str = Query(...), ref_date: Optional[str] = Query(None),
+async def tax_mileage(owner: Owner = Depends(require_owner), ref_date: Optional[str] = Query(None),
                       vehicle_id: Optional[str] = Query(None)):
     """Full Tax Mileage engine: today, FY summary, ATO logbook, method
     comparison (logbook vs cents-per-km) and odometer reconciliation."""
+    profile_id = owner.profile_id
     profile, trips, income, expenses, vehicles = await _load_all(profile_id)
     ref = taxlib.parse_date(ref_date) if ref_date else date.today()
     return taxlib.tax_mileage(profile, trips, income, expenses, ref,
@@ -1328,9 +1747,10 @@ async def tax_mileage(profile_id: str = Query(...), ref_date: Optional[str] = Qu
 
 
 @api_router.get("/export")
-async def export_csv(profile_id: str = Query(...),
+async def export_csv(owner: Owner = Depends(require_owner_or_ticket),
                      period: str = Query("quarter"),
                      ref_date: Optional[str] = Query(None)):
+    profile_id = owner.profile_id
     profile, trips, income, expenses, vehicles = await _load_all(profile_id)
     ref = taxlib.parse_date(ref_date) if ref_date else date.today()
     rep = taxlib.compute_report(profile, trips, income, expenses, period, ref, vehicles)
@@ -1384,9 +1804,10 @@ async def export_csv(profile_id: str = Query(...),
 
 
 @api_router.get("/export-mileage")
-async def export_mileage_csv(profile_id: str = Query(...),
+async def export_mileage_csv(owner: Owner = Depends(require_owner_or_ticket),
                              ref_date: Optional[str] = Query(None),
                              vehicle_id: Optional[str] = Query(None)):
+    profile_id = owner.profile_id
     profile, trips, income, expenses, vehicles = await _load_all(profile_id)
     ref = taxlib.parse_date(ref_date) if ref_date else date.today()
     tm = taxlib.tax_mileage(profile, trips, income, expenses, ref,
@@ -1444,42 +1865,100 @@ async def export_mileage_csv(profile_id: str = Query(...),
 # ---------------------------------------------------------------------------
 # AI receipt scanning
 # ---------------------------------------------------------------------------
+MAX_RECEIPT_CHARS = 8_000_000  # ~6 MB of image bytes once base64-decoded
+
+
+def _limit_receipt(image: Optional[str]) -> None:
+    if image and len(image) > MAX_RECEIPT_CHARS:
+        raise HTTPException(413, "Receipt image is too large")
+
+
 class ScanRequest(BaseModel):
     image_base64: str
 
 
+def _scan_text(data: dict, key: str, limit: int = 80) -> Optional[str]:
+    value = data.get(key)
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text[:limit] if text else None
+
+
 @api_router.post("/receipts/scan")
-async def scan_receipt(req: ScanRequest):
-    from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
+async def scan_receipt(req: ScanRequest, owner: Owner = Depends(require_entitled)):
+    _limit_receipt(req.image_base64)
+    _reject_demo_premium(owner)
     import json as _json
 
+    try:
+        raw = receipt_dupes.decode_image_b64(req.image_base64)
+    except Exception:
+        raise HTTPException(400, "Receipt image is unreadable")
+    # Exact file and perceptual matches are decided here, before any paid vision call.
+    plan = receipt_dupes.plan_paid_scan(raw, await _candidate_expenses(owner.profile_id))
+    if plan["skip"]:
+        match = (plan["duplicate"].get("match") or {})
+        duplicate = await _with_thumb(owner.profile_id, plan["duplicate"])
+        return {
+            "amount": match.get("amount"),
+            "date": match.get("date") or date.today().isoformat(),
+            "merchant": match.get("merchant") or "",
+            "category": match.get("category") if match.get("category") in ("fuel", "tolls", "vehicle", "phone", "other") else "other",
+            "liters": match.get("liters"),
+            "gst": match.get("gst"),
+            "txn_time": match.get("txn_time") or None,
+            "receipt_number": match.get("receipt_number"),
+            "abn": match.get("abn"),
+            "card_last4": match.get("card_last4"),
+            "pump": match.get("pump"),
+            "scan_skipped": True,
+            "duplicate": duplicate,
+        }
+
+    _rate_limit(f"ai:{owner.profile_id}", "AI_RATE_LIMIT", 30)
     system = (
         "You are a receipt data extractor for an Australian gig-driver tax app. "
         "Extract fields from the receipt image and respond with ONLY a compact JSON "
         "object, no markdown, no prose. Schema: "
         '{"amount": number (total incl GST, no currency symbol), '
         '"date": "YYYY-MM-DD" (best guess, today if unclear), '
+        '"txn_time": "HH:MM" or null (24-hour time printed on the receipt), '
         '"merchant": string, '
         '"gst": number|null (the GST/tax amount printed on the invoice; null if the invoice shows NO GST), '
         '"liters": number|null (fuel volume in litres for FUEL receipts, e.g. 42.15; null for non-fuel), '
+        '"receipt_number": string|null (receipt, invoice or docket number), '
+        '"abn": string|null (11-digit Australian Business Number printed on the receipt), '
+        '"card_last4": string|null (last 4 card digits only), '
+        '"pump": string|null (fuel pump number, null if it is not printed), '
         '"category": one of "fuel","tolls","vehicle","phone","other"}. '
         "Map petrol/servo/gas -> fuel; car service/tyres/repairs/parts -> vehicle; "
         "toll/etoll/linkt -> tolls; telco/mobile/data -> phone; everything else -> other."
     )
-    chat = LlmChat(api_key=EMERGENT_LLM_KEY,
-                   session_id=f"receipt-{uuid.uuid4()}",
-                   system_message=system).with_model("openai", "gpt-4o")
     img = req.image_base64
+    media_type = "image/jpeg"
     if "," in img and img.strip().startswith("data:"):
-        img = img.split(",", 1)[1]
-    msg = UserMessage(text="Extract the receipt fields as JSON.",
-                      file_contents=[ImageContent(image_base64=img)])
+        header, img = img.split(",", 1)
+        mt = header[5:].split(";", 1)[0]
+        if mt in ("image/jpeg", "image/png", "image/gif", "image/webp"):
+            media_type = mt
+    elif img.startswith("iVBOR"):
+        media_type = "image/png"
     try:
-        resp = await chat.send_message(msg)
+        resp = await anthropic_client().messages.create(
+            model=ANTHROPIC_VISION_MODEL, max_tokens=512, system=system,
+            messages=[{"role": "user", "content": [
+                {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": img}},
+                {"type": "text", "text": "Extract the receipt fields as JSON."},
+            ]}],
+        )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.exception("receipt scan failed")
-        raise HTTPException(502, f"Receipt scan failed: {e}")
+        raise HTTPException(502, "Receipt scan failed")
 
+    resp = _claude_text(resp)
     text = resp if isinstance(resp, str) else str(resp)
     text = text.strip()
     if text.startswith("```"):
@@ -1504,6 +1983,8 @@ async def scan_receipt(req: ScanRequest):
         gst = round(float(gst), 2) if gst not in (None, "") else None
     except (TypeError, ValueError):
         gst = None
+    txn = _scan_text(data, "txn_time", 16)
+    txn_mins = receipt_dupes.parse_time_mins(txn)
     return {
         "amount": data.get("amount"),
         "date": data.get("date") or date.today().isoformat(),
@@ -1511,6 +1992,12 @@ async def scan_receipt(req: ScanRequest):
         "category": cat,
         "liters": liters,
         "gst": gst,
+        "txn_time": receipt_dupes.mins_to_hhmm(txn_mins),
+        "receipt_number": _scan_text(data, "receipt_number"),
+        "abn": _scan_text(data, "abn", 20),
+        "card_last4": _scan_text(data, "card_last4", 8),
+        "pump": _scan_text(data, "pump", 16),
+        "scan_skipped": False,
     }
 
 
@@ -1524,8 +2011,9 @@ class AskRequest(BaseModel):
 
 
 @api_router.post("/ask")
-async def ask_assistant(req: AskRequest):
-    from emergentintegrations.llm.chat import LlmChat, UserMessage
+async def ask_assistant(req: AskRequest, owner: Owner = Depends(require_entitled)):
+    _reject_demo_premium(owner)
+    _rate_limit(f"ai:{owner.profile_id}", "AI_RATE_LIMIT", 30)
     from tax_kb import kb_for
 
     country = (req.country or "AU").upper()
@@ -1564,14 +2052,16 @@ async def ask_assistant(req: AskRequest):
             "\nNow answer the driver's latest question:\n" + req.question.strip()
         )
 
-    chat = LlmChat(api_key=EMERGENT_LLM_KEY,
-                   session_id=f"ask-{uuid.uuid4()}",
-                   system_message=system).with_model("anthropic", "claude-sonnet-4-6")
     try:
-        resp = await chat.send_message(UserMessage(text=user_text))
+        resp = _claude_text(await anthropic_client().messages.create(
+            model=ANTHROPIC_MODEL, max_tokens=1024, system=system,
+            messages=[{"role": "user", "content": user_text}],
+        ))
+    except HTTPException:
+        raise
     except Exception as e:
         logger.exception("ask assistant failed")
-        raise HTTPException(502, f"Assistant failed: {e}")
+        raise HTTPException(502, "Assistant failed")
 
     answer = resp if isinstance(resp, str) else str(resp)
     return {"answer": answer.strip(), "country": country}
@@ -1583,13 +2073,16 @@ async def root():
 
 
 app.include_router(api_router)
+app.include_router(subscription_router)
 import ue_guarantee  # noqa: E402
-app.include_router(ue_guarantee.build_router(db))
+app.include_router(ue_guarantee.build_router(db, require_owner, require_owner_or_ticket, _own_payload, require_entitled))
 
+_cors = [o.strip() for o in os.environ.get(
+    "CORS_ORIGINS", "https://driversgigtax.app,https://www.driversgigtax.app").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=["*"],
+    allow_credentials="*" not in _cors,
+    allow_origins=_cors,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -1597,4 +2090,4 @@ app.add_middleware(
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    client.close()
+    await db.close()
