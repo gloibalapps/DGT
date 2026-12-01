@@ -279,12 +279,6 @@ export default function UEJobs() {
         Engaged time counts overlapping jobs once. Estimate only — Uber’s calculation is final.
       </AppText>
 
-      <View style={{ flexDirection: "row", gap: 12, marginBottom: 12 }}>
-        <SecondaryButton testID="ue-scan-camera" label={scanning ? "Reading…" : "Take photo"} icon="camera-outline" style={{ flex: 1 }}
-          disabled={scanning} onPress={() => scan("camera")} />
-        <SecondaryButton testID="ue-scan-library" label="Choose screenshot" icon="images-outline" style={{ flex: 1 }}
-          disabled={scanning} onPress={() => scan("library")} />
-      </View>
       {scannedNote ? (
         <AppText variant="caption" color={colors.dim} style={{ marginBottom: 12 }}>
           Amounts on Uber’s list can include a tip. Enter a tip on the row to leave it out of the guarantee, or open the trip in Uber. Nothing is saved until you tap Save.
