@@ -184,7 +184,7 @@ export default function Settings() {
 
   const taxComplete = !!profile.legal_name && (profile.registration_status === "registered" || profile.registration_status === "not_registered");
 
-  const workOptions = WORK_TYPES.map((w) => ({ key: w.key, label: w.label.replace(/^Carry /, "").replace(/^Deliver /, "") }));
+  const workOptions = WORK_TYPES.map((w) => ({ key: w.key, label: ({ passengers: "Passengers", delivery: "Delivery", both: "Both" } as Record<string, string>)[w.key] ?? w.label }));
   const setWorkType = (k: string) => {
     if (k === profile.work_type) return;
     const allowed = platformsForWorkType(k as any).map((p) => p.name);
@@ -319,7 +319,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Uber Eats guarantee */}
-      <ListCard label="Delivery jobs & Uber Eats guarantee" collapsible summary={ueEnabled(profile) ? "On" : "Off"}>
+      <ListCard label="Delivery jobs" collapsible summary={ueEnabled(profile) ? "On" : "Off"}>
         <ListRow label="Log food delivery jobs" sub="Enter each job (Uber Eats, DoorDash, Menulog…). Uber Eats jobs also check the engaged-time guarantee."
           right={<Toggle testID="ue-toggle" value={ueEnabled(profile)}
             onChange={() => updateProfile({ ue_guarantee_enabled: !ueEnabled(profile) } as any)} />} />
