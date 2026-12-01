@@ -24,7 +24,7 @@ export default function TrialBanner() {
       style={{ paddingTop: insets.top + 6, paddingBottom: 8, paddingHorizontal: 16,
         backgroundColor: expired ? colors.surfaceAlt : colors.accent }}>
       <View style={{ alignItems: "center" }}>
-        <AppText variant="caption" color={expired ? colors.text : "#FFFFFF"}>{text}</AppText>
+        <AppText variant="caption" color={expired ? colors.text : colors.onAccent}>{text}</AppText>
       </View>
     </Pressable>
   );

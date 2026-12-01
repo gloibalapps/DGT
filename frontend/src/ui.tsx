@@ -125,11 +125,14 @@ export function ScreenHeader({ title, right }:
 // ---------------------------------------------------------------- Card
 export function Card({ children, style, ...rest }: ViewProps) {
   const { colors } = useTheme();
+  const lift = colors.mode === "light"
+    ? { shadowColor: "#0F172A", shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 2 }
+    : null;
   return (
     <View {...rest} style={[{
       backgroundColor: colors.surface, borderRadius: 20, padding: 16,
       borderWidth: 1, borderColor: colors.border,
-    }, style]}>
+    }, lift, style]}>
       {children}
     </View>
   );
@@ -150,8 +153,8 @@ export function PrimaryButton({ label, onPress, icon, disabled, testID, style }:
   return (
     <Pressable testID={testID} onPress={onPress} disabled={disabled}
       style={({ pressed }) => [styles.btn, { backgroundColor: colors.accent, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, style]}>
-      {icon ? <Ionicons name={icon} size={18} color="#FFFFFF" style={{ marginRight: 8 }} /> : null}
-      <AppText variant="bodySemi" color="#FFFFFF">{label}</AppText>
+      {icon ? <Ionicons name={icon} size={18} color={colors.onAccent} style={{ marginRight: 8 }} /> : null}
+      <AppText variant="bodySemi" color={colors.onAccent}>{label}</AppText>
     </Pressable>
   );
 }

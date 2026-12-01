@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { useColorScheme } from "react-native";
 import { storage } from "@/src/utils/storage";
 
 export type Mode = "dark" | "light";
@@ -18,6 +19,7 @@ export interface Palette {
   rowLabel: string;
   gradient: [string, string];
   onGradient: string;
+  onAccent: string; // text/icons on solid accent, profit or loss fills
   mode: Mode;
 }
 
@@ -31,12 +33,13 @@ const DARK: Palette = {
   profit: "#2BD47D",
   loss: "#FF5C5C",
   warm: "#F2B84B",
-  border: "rgba(140,163,188,0.16)",
+  border: "rgba(140,163,188,0.26)",
   divider: "rgba(140,163,188,0.12)",
   rowLabel: "#CBD5E1",
   // dim brightened ~12% for stronger secondary-text hierarchy on the navy bg
   gradient: ["#0B2545", "#2E7FC2"],
   onGradient: "#F1F5F9",
+  onAccent: "#FFFFFF",
   mode: "dark",
 };
 
@@ -47,16 +50,17 @@ const LIGHT: Palette = {
   surfaceAlt: "#F1F4F8",
   text: "#0F172A",
   dim: "#5B6475",
-  accent: "#0B6FD6",
-  profit: "#15803D",
-  loss: "#C2403A",
-  warm: "#B45309",
-  border: "#E2E6EE",
+  accent: "#0A5FB8",
+  profit: "#13703A",
+  loss: "#B3342F",
+  warm: "#9A4A07",
+  border: "#D5DBE6",
   divider: "#EEF1F6",
   rowLabel: "#334155",
   // gradients retired — kept as flat values for any legacy consumer
   gradient: ["#FFFFFF", "#FFFFFF"],
   onGradient: "#0F172A",
+  onAccent: "#FFFFFF",
   mode: "light",
 };
 
@@ -78,38 +82,50 @@ export const WEIGHT: Record<string, "400" | "500" | "600" | "700"> = {
   bold: "700",
 };
 
+export type ThemePreference = "system" | "light" | "dark";
+
 interface ThemeCtx {
   colors: Palette;
-  mode: Mode;
+  mode: Mode; // the mode actually in use
+  preference: ThemePreference;
   setMode: (m: Mode) => void;
+  setPreference: (p: ThemePreference) => void;
   toggle: () => void;
 }
 
 const Ctx = createContext<ThemeCtx>({
   colors: LIGHT,
   mode: "light",
+  preference: "system",
   setMode: () => {},
+  setPreference: () => {},
   toggle: () => {},
 });
 
-const KEY = "gigtax.theme.v2"; // v2: light redesign is the default
+const KEY = "gigtax.theme.v3"; // v3: follows the phone's setting by default
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<Mode>("light");
+  const system = useColorScheme();
+  const [preference, setPreferenceState] = useState<ThemePreference>("system");
 
   useEffect(() => {
-    storage.getItem<Mode>(KEY, "light").then((m) => m && setModeState(m));
+    storage.getItem<ThemePreference>(KEY, "system").then((p) => {
+      if (p === "system" || p === "light" || p === "dark") setPreferenceState(p);
+    });
   }, []);
 
-  const setMode = useCallback((m: Mode) => {
-    setModeState(m);
-    storage.setItem(KEY, m);
+  const mode: Mode = preference === "system" ? (system === "light" ? "light" : "dark") : preference;
+
+  const setPreference = useCallback((p: ThemePreference) => {
+    setPreferenceState(p);
+    storage.setItem(KEY, p);
   }, []);
 
-  const toggle = useCallback(() => setMode(mode === "dark" ? "light" : "dark"), [mode, setMode]);
+  const setMode = useCallback((m: Mode) => setPreference(m), [setPreference]);
+  const toggle = useCallback(() => setPreference(mode === "dark" ? "light" : "dark"), [mode, setPreference]);
 
   return (
-    <Ctx.Provider value={{ colors: mode === "dark" ? DARK : LIGHT, mode, setMode, toggle }}>
+    <Ctx.Provider value={{ colors: mode === "dark" ? DARK : LIGHT, mode, preference, setMode, setPreference, toggle }}>
       {children}
     </Ctx.Provider>
   );

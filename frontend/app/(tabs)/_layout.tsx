@@ -38,7 +38,7 @@ export default function TabsLayout() {
           shadowOpacity: 0,
         },
         tabBarLabel: ({ focused, color, children }) => (
-          <Text style={{ fontFamily: focused ? FONT.semibold : FONT.regular, fontSize: 11, color, marginTop: 2 }}>{children}</Text>
+          <Text style={{ fontFamily: focused ? FONT.semibold : FONT.regular, fontSize: 12, color, marginTop: 2 }}>{children}</Text>
         ),
         tabBarIcon: ({ color }) => <Ionicons name={ICONS[route.name] || ICONS.home} size={24} color={color} />,
       })}
