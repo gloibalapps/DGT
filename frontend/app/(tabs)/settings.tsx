@@ -15,7 +15,7 @@ import {
 } from "@/src/autotrack";
 import * as IntentLauncher from "expo-intent-launcher";
 import {
-  WORK_TYPES, platformsForWorkType, US_STATES, US_NO_INCOME_TAX_STATES, COUNTRIES, WEEK_DAYS,
+  WORK_TYPES, PLATFORMS, platformsForWorkType, US_STATES, US_NO_INCOME_TAX_STATES, COUNTRIES, WEEK_DAYS,
 } from "@/src/config";
 import {
   Screen, ScreenHeader, Card, AppText, Spinner, Input, Field, Select, SegmentedTabs, ListCard, ListRow, Toggle,
@@ -39,6 +39,7 @@ export default function Settings() {
   const router = useRouter();
 
   const [bizPct, setBizPct] = useState<number | null>(null);
+  const [customPlatform, setCustomPlatform] = useState("");
   const [autoOn, setAutoOn] = useState(false);
   const [name, setName] = useState("");
 
@@ -188,8 +189,9 @@ export default function Settings() {
   const setWorkType = (k: string) => {
     if (k === profile.work_type) return;
     const allowed = platformsForWorkType(k as any).map((p) => p.name);
-    const dropped = profile.platforms.filter((p) => !allowed.includes(p));
-    const apply = () => updateProfile({ work_type: k as any, platforms: profile.platforms.filter((p) => allowed.includes(p)) });
+    const isKnown = (p: string) => PLATFORMS.some((x) => x.name === p);
+    const dropped = profile.platforms.filter((p) => isKnown(p) && !allowed.includes(p));
+    const apply = () => updateProfile({ work_type: k as any, platforms: profile.platforms.filter((p) => !isKnown(p) || allowed.includes(p)) });
     if (dropped.length === 0) return apply();
     if (Platform.OS === "web") { apply(); return; }
     Alert.alert("Change work type?", `${dropped.join(", ")} will be turned off because it doesn't fit this work type.`, [
@@ -319,6 +321,23 @@ export default function Settings() {
               }} />} />
           );
         })}
+        {profile.platforms.filter((n) => !PLATFORMS.some((x) => x.name === n)).map((n) => (
+          <ListRow key={n} label={n}
+            right={<Toggle testID={`set-platform-${n}`} value onChange={() => updateProfile({ platforms: profile.platforms.filter((x) => x !== n) })} />} />
+        ))}
+        <View style={{ paddingVertical: 12 }}>
+          <Field label="Add your own company" hint="Taxi or courier company not listed? Add its name and it appears when you log income.">
+            <Input testID="set-platform-custom" value={customPlatform} onChangeText={setCustomPlatform}
+              placeholder="e.g. 13cabs, Toll Couriers" autoCapitalize="words" />
+          </Field>
+          <SecondaryButton testID="set-platform-custom-add" label="Add company" icon="add" disabled={!customPlatform.trim()}
+            onPress={() => {
+              const n = customPlatform.trim().slice(0, 40);
+              if (!n || profile.platforms.some((x) => x.toLowerCase() === n.toLowerCase())) { setCustomPlatform(""); return; }
+              updateProfile({ platforms: [...profile.platforms, n] });
+              setCustomPlatform("");
+            }} />
+        </View>
       </ListCard>
 
       {/* Uber Eats guarantee */}
