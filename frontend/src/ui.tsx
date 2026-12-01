@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import { LayoutAnimation } from "react-native";
+import { storage } from "@/src/utils/storage";
 import {
   Text, TextProps, View, ViewProps, Pressable, StyleSheet, ScrollView,
   ActivityIndicator, TextInput, TextInputProps, Platform, Modal,
@@ -217,9 +219,44 @@ export function HeroCard({ label, value, symbol = "$", valueColor, children, tes
 // White card, optional uppercase section label, 48px rows with dividers.
 const ListDividerCtx = createContext(false);
 
-export function ListCard({ label, children, style, testID }:
-  { label?: string; children: React.ReactNode; style?: any; testID?: string }) {
+export function ListCard({ label, children, style, testID, collapsible, defaultOpen = false, summary, summaryColor }:
+  { label?: string; children: React.ReactNode; style?: any; testID?: string;
+    collapsible?: boolean; defaultOpen?: boolean; summary?: string; summaryColor?: string }) {
+  const { colors } = useTheme();
   const items = React.Children.toArray(children).filter(Boolean);
+  const storeKey = collapsible && label ? `gigtax.listcard.open.${label}` : null;
+  const [open, setOpen] = useState(collapsible ? defaultOpen : true);
+  useEffect(() => {
+    if (!storeKey) return;
+    storage.getItem<boolean | null>(storeKey, null).then((v) => { if (typeof v === "boolean") setOpen(v); }).catch(() => {});
+  }, [storeKey]);
+  const toggleOpen = () => {
+    const next = !open;
+    try { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); } catch { /* noop */ }
+    setOpen(next);
+    if (storeKey) storage.setItem(storeKey, next);
+  };
+  if (collapsible) {
+    return (
+      <View testID={testID} style={[{ marginBottom: 12 }, style]}>
+        <Card style={{ paddingVertical: 0 }}>
+          <Pressable testID={testID ? `${testID}-header` : undefined} onPress={toggleOpen}
+            accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={label}
+            style={({ pressed }) => ({ minHeight: 56, flexDirection: "row", alignItems: "center", opacity: pressed ? 0.6 : 1 })}>
+            <AppText variant="bodySemi" style={{ flex: 1 }}>{label}</AppText>
+            {!open && summary ? (
+              <AppText variant="caption" color={summaryColor || colors.dim} numberOfLines={1} style={{ maxWidth: "55%", marginRight: 8 }}>{summary}</AppText>
+            ) : null}
+            <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={colors.dim} />
+          </Pressable>
+          {open ? <View style={{ height: 1, backgroundColor: colors.divider }} /> : null}
+          {open ? items.map((c, i) => (
+            <ListDividerCtx.Provider key={i} value={i > 0}>{c}</ListDividerCtx.Provider>
+          )) : null}
+        </Card>
+      </View>
+    );
+  }
   return (
     <View testID={testID} style={[{ marginBottom: 16 }, style]}>
       {label ? <SectionLabel text={label} style={{ marginLeft: 4 }} /> : null}
