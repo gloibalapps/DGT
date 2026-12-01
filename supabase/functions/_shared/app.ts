@@ -310,10 +310,19 @@ async function googleStart(req: Request, deps: AppDeps): Promise<Response> {
   return json({ auth_url: authUrl, state, poll_secret: pollSecret });
 }
 
-function publicBase(req: Request): string {
-  const url = new URL(req.url);
+// Edge runtimes see the internal request URL (scheme/path can differ from the
+// public one), which breaks Google's exact-match redirect_uri. When the
+// platform provides SUPABASE_URL, build the public base from it.
+function baseFor(url: URL): string {
+  let canonical = "";
+  try { canonical = (globalThis as { Deno?: { env: { get(k: string): string | undefined } } }).Deno?.env.get("SUPABASE_URL") ?? ""; } catch { canonical = ""; }
+  if (canonical.startsWith("https://")) return `${canonical.replace(/\/+$/, "")}${FUNCTION_PREFIX}`;
   const path = url.pathname.startsWith(FUNCTION_PREFIX) ? FUNCTION_PREFIX : "";
   return `${url.origin}${path}`;
+}
+
+function publicBase(req: Request): string {
+  return baseFor(new URL(req.url));
 }
 
 async function googleCallback(url: URL, deps: AppDeps): Promise<Response> {
@@ -361,8 +370,7 @@ async function googleCallback(url: URL, deps: AppDeps): Promise<Response> {
 }
 
 function redirectUriOf(url: URL): string {
-  const basePath = url.pathname.startsWith(FUNCTION_PREFIX) ? FUNCTION_PREFIX : "";
-  return `${url.origin}${basePath}/api/auth/google/callback`;
+  return `${baseFor(url)}/api/auth/google/callback`;
 }
 
 function bounce(appRedirect: string, fragment: string): Response {
