@@ -98,7 +98,7 @@ export default function Manual() {
       icon: "wallet",
       title: "Your Money dashboard",
       lines: [
-        "The Money tab answers one question: how much of what you earn is really yours?",
+        "The Log tab answers one question: how much of what you earn is really yours?",
         "Switch the period tabs at the top between Daily, Weekly, Quarterly and Financial Year — every card updates. The same four periods are used on the Reports tab too.",
         "MONEY NOW (always shown at the top): your real take-home (after expenses and estimated tax), a Gross/Expenses/Tax breakdown, and your Keep Rate — how many cents you keep from every dollar.",
         "The detail cards below (Performance, Where your money went, Tax position, Deductions) are tap-to-open — they start closed and expand right on the page. Only one opens at a time, and each shows a quick figure on the right so you can glance without opening.",
@@ -112,7 +112,7 @@ export default function Manual() {
       icon: "add-circle",
       title: "Logging income & expenses",
       lines: [
-        "On the Money tab, tap Add income or Add expense to log an entry.",
+        "On the Log tab, tap Add income or Add expense to log an entry.",
         "Tag each expense with a category (fuel, tolls, vehicle, phone, other) and the vehicle it belongs to.",
         "Scan a receipt with your camera and GigTax reads the amount and supplier for you.",
         "To delete a scanned receipt photo, open the expense, tap \u201CRemove photo\u201D under the image, then Save — the expense stays, the photo goes.",
@@ -124,7 +124,7 @@ export default function Manual() {
       icon: "navigate",
       title: "Tracking your mileage",
       lines: [
-        "On the Mileage tab, use GPS shift or Add trip at the top to record drives, then tag each Business or Private.",
+        "On the Drive tab, use GPS shift or Add trip at the top to record drives, then tag each Business or Private.",
         "Your business-use % is calculated from your tagged trips — a real logbook, not a guess.",
         "Tap the History header to expand your recorded trips; the odometer check flags GPS-vs-odometer gaps.",
         "Your full logbook summary and the \u201Cwhich method is better\u201D comparison appear in the Reports tab.",
@@ -140,7 +140,7 @@ export default function Manual() {
         "Why GPS can sometimes read a little lower: on sharp bends or in tunnels/underground, GPS may join points in slightly straighter lines or briefly lose signal, trimming a little distance.",
         "Your odometer is not the 'true' number either: car odometers are deliberately calibrated to read about 1-2% HIGH (they are designed to never under-read), and tyre wear, tyre pressure and tyre size all change the reading.",
         "Bottom line: a difference of up to a few percent between GPS and odometer is expected and acceptable. Both figures are 'accurate' within normal tolerance.",
-        "For your logbook: either figure is fine to use. The app's odometer check on the Mileage tab flags any GPS-vs-odometer gap so you can spot something unusual. If you prefer your logbook to match the odometer exactly, just edit the trip's distance to your odometer reading.",
+        "For your logbook: either figure is fine to use. The app's odometer check on the Drive tab flags any GPS-vs-odometer gap so you can spot something unusual. If you prefer your logbook to match the odometer exactly, just edit the trip's distance to your odometer reading.",
         "Tip: the tracker only counts real movement (over ~4 metres between points) and samples often so the path hugs the road — keeping GPS as close to your odometer as possible.",
         "Make it match exactly (GPS calibration): each car has a GPS Calibration % in Profile \u203A Vehicles. If a drive doesn't match your dash, set it there (e.g. tracked 32.4 km but odometer 33 → 102%).",
         "Easiest way to calibrate: after ending a GPS drive, type what your odometer showed for that drive in the \u201COn your odometer?\u201D box before tagging Business/Private — GigTax logs the exact distance AND auto-sets that car's calibration % for next time. No maths needed.",
