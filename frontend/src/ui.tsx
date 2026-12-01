@@ -104,9 +104,22 @@ export function Screen({ children, header, scroll = false, refreshControl }:
 
 // Title left, small country badge right. No eyebrow/subtitle line (the
 // `subtitle` prop is accepted for compatibility but intentionally not shown).
+export function ThemeToggleButton() {
+  const { colors, mode, setMode } = useTheme();
+  return (
+    <Pressable testID="header-theme-toggle" accessibilityRole="button"
+      accessibilityLabel={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      onPress={() => setMode(mode === "dark" ? "light" : "dark")} hitSlop={8}
+      style={{ width: 32, height: 28, borderRadius: 8, justifyContent: "center", alignItems: "center",
+        borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+      <Ionicons name={mode === "dark" ? "sunny-outline" : "moon-outline"} size={17} color={colors.text} />
+    </Pressable>
+  );
+}
+
 export function ScreenHeader({ title, right }:
   { title: string; right?: React.ReactNode; subtitle?: string }) {
-  const { colors, mode, setMode } = useTheme();
+  const { colors } = useTheme();
   const { profile } = useStore();
   return (
     <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, minHeight: 52,
@@ -114,13 +127,7 @@ export function ScreenHeader({ title, right }:
       <AppText variant="title" style={{ flex: 1 }} numberOfLines={1}>{title}</AppText>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         {right}
-        <Pressable testID="header-theme-toggle" accessibilityRole="button"
-          accessibilityLabel={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          onPress={() => setMode(mode === "dark" ? "light" : "dark")} hitSlop={8}
-          style={{ width: 32, height: 28, borderRadius: 8, justifyContent: "center", alignItems: "center",
-            borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-          <Ionicons name={mode === "dark" ? "sunny-outline" : "moon-outline"} size={17} color={colors.text} />
-        </Pressable>
+        <ThemeToggleButton />
         {profile?.country ? (
           <View testID="header-country" accessible accessibilityLabel={COUNTRIES.find((c) => c.code === profile.country)?.name ?? profile.country}
             style={{ paddingHorizontal: 6, height: 28, borderRadius: 8, justifyContent: "center", alignItems: "center",

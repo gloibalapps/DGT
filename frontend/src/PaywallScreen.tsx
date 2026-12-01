@@ -6,7 +6,7 @@ import * as Linking from "expo-linking";
 
 import { useTheme, FONT } from "@/src/theme";
 import { useAuth } from "@/src/auth";
-import { AppText, PrimaryButton, useToast } from "@/src/ui";
+import { AppText, PrimaryButton, useToast, ThemeToggleButton } from "@/src/ui";
 import { useSubscription, Plan } from "@/src/subscription";
 
 const FEATURES = [
@@ -96,6 +96,7 @@ export default function PaywallScreen({ gate = false, expired = false, onContinu
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
+          <View style={{ alignItems: "flex-end" }}><ThemeToggleButton /></View>
           {/* Header */}
           <View style={{ alignItems: "center", marginTop: gate ? 8 : 0 }}>
             <View style={{ width: 72, height: 72, borderRadius: 20, backgroundColor: colors.accent,
