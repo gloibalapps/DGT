@@ -44,8 +44,8 @@ export default function TabsLayout() {
       })}
     >
       <Tabs.Screen name="home" options={{ title: "Money", tabBarButtonTestID: "tab-home" }} />
-      <Tabs.Screen name="trips" options={{ title: "Mileage", tabBarButtonTestID: "tab-trips" }} />
       <Tabs.Screen name="reports" options={{ title: "Reports", tabBarButtonTestID: "tab-reports" }} />
+      <Tabs.Screen name="trips" options={{ title: "Mileage", tabBarButtonTestID: "tab-trips" }} />
       <Tabs.Screen name="ask" options={{ title: "Ask", tabBarButtonTestID: "tab-ask" }} />
       <Tabs.Screen name="settings" options={{ title: "Profile", tabBarButtonTestID: "tab-settings" }} />
     </Tabs>
