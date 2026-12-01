@@ -81,15 +81,6 @@ export default function Guarantee() {
         <AppText variant="caption" color={colors.dim} style={{ marginBottom: 16, marginLeft: 4 }}>
           Earnings include {A(w.promo_total)} in promotions. Weekly figures are a guide — the guarantee is assessed over the whole cycle.
         </AppText>
-        <View style={{ flexDirection: "row", gap: 12, marginBottom: 12 }}>
-          <SecondaryButton testID="g-scan-camera" label={scanning ? "Reading…" : "Take photo"} icon="camera-outline" style={{ flex: 1 }}
-            disabled={scanning} onPress={() => scanIntoWeek("camera")} />
-          <SecondaryButton testID="g-scan-library" label="Choose screenshot" icon="images-outline" style={{ flex: 1 }}
-            disabled={scanning} onPress={() => scanIntoWeek("library")} />
-        </View>
-        <AppText variant="caption" color={colors.dim} style={{ marginBottom: 12 }}>
-          A photo of this week’s Uber list is added as unsaved jobs for you to check. Estimate only — Uber’s calculation is final.
-        </AppText>
         <UnderlineTabs options={[{ key: "newest", label: "Newest" }, { key: "oldest", label: "Oldest" }]} value={order}
           onChange={(k) => setOrder(k as any)} testIDPrefix="g-order" />
         <View style={{ height: 16 }} />
