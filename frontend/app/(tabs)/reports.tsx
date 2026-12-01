@@ -78,7 +78,7 @@ export default function Reports() {
   };
 
   const providerOptions = [
-    { key: "all", label: "All providers" },
+    { key: "all", label: "All" },
     ...((data?.all_providers || []) as string[]).map((p) => ({ key: p, label: p })),
   ];
   const signColor = (n: number) => (n < 0 ? colors.loss : colors.text);
