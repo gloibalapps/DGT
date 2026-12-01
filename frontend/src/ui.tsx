@@ -174,7 +174,7 @@ export function SecondaryButton({ label, onPress, icon, testID, style, tone, dis
         borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
       }, { opacity: disabled ? 0.5 : pressed ? 0.7 : 1 }, style]}>
       {icon ? <Ionicons name={icon} size={18} color={danger ? colors.loss : colors.accent} style={{ marginRight: 8 }} /> : null}
-      <AppText variant="bodySemi" color={color}>{label}</AppText>
+      <AppText variant="bodySemi" color={color} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</AppText>
     </Pressable>
   );
 }
@@ -326,7 +326,8 @@ export function UnderlineTabs({ options, value, onChange, testIDPrefix }:
             onPress={() => onChange(o.key)}
             style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center",
               borderBottomWidth: 2, borderBottomColor: active ? colors.accent : "transparent", marginBottom: -1 }}>
-            <AppText variant={active ? "bodySemi" : "body"} color={active ? colors.accent : colors.dim} numberOfLines={1}>{o.label}</AppText>
+            <AppText variant={active ? "bodySemi" : "body"} color={active ? colors.accent : colors.dim} numberOfLines={1}
+              adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 14, paddingHorizontal: 2 }}>{o.label}</AppText>
           </Pressable>
         );
       })}
