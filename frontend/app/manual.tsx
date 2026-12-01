@@ -79,9 +79,9 @@ export default function Manual() {
       title: "Welcome to GigTax",
       lines: [
         "GigTax turns your driving into the income, mileage and tax figures you actually need to lodge.",
-        "Built for rideshare and delivery drivers (Uber, DoorDash, Uber Eats, Menulog, Amazon Flex and more).",
+        "Built for taxi, rideshare and courier drivers (Uber, DoorDash, Uber Eats, Menulog, Amazon Flex, or your own taxi or courier company).",
         "Everything you log is saved securely so your income, mileage and tax figures are always up to date.",
-        "The bottom tabs are your main areas: Money, Mileage, Reports, Ask and Profile.",
+        "The bottom tabs are your main areas: Log, Reports, Drive, Ask and Profile.",
       ],
     },
     {
@@ -89,23 +89,25 @@ export default function Manual() {
       title: "Getting set up",
       lines: [
         "On first launch, choose your country and state/territory — this sets your tax rules and currency.",
-        "Pick your work type (passengers, delivery, or both). Only the platforms that match are shown next.",
-        "Select the platforms you drive for, then add your vehicle details.",
+        "Pick your work type (taxi / rideshare, courier / delivery, or both). Only the platforms that match are shown next.",
+        "Select every platform you drive for, or type in the name of your own taxi or courier company.",
+        "Say how you work with each one: through the app, or subcontracted to a company (and whether you invoice them with your ABN). Then add your vehicle details.",
+        "Picked up a new company later? Add it under Profile \u2192 Platforms and set its contract details under Profile \u2192 Contract details.",
         "You can change any of this later in the Profile tab.",
       ],
     },
     {
       icon: "wallet",
-      title: "Your Money dashboard",
+      title: "The Log tab",
       lines: [
         "The Log tab answers one question: how much of what you earn is really yours?",
         "Switch the period tabs at the top between Daily, Weekly, Quarterly and Financial Year — every card updates. The same four periods are used on the Reports tab too.",
         "MONEY NOW (always shown at the top): your real take-home (after expenses and estimated tax), a Gross/Expenses/Tax breakdown, and your Keep Rate — how many cents you keep from every dollar.",
-        "The detail cards below (Performance, Where your money went, Tax position, Deductions) are tap-to-open — they start closed and expand right on the page. Only one opens at a time, and each shows a quick figure on the right so you can glance without opening.",
+        "Performance, Where your money went, Tax position and Deductions now live in Reports \u2192 Insights, where the cards are tap-to-open and expand right on the page. Only one opens at a time, and each shows a quick figure on the right so you can glance without opening.",
         "PERFORMANCE: real $/hour and gross $/hour (per online hour), plus real $/active hour, utilisation, and $ / cost / profit per km/mile — with a per-app $/active-hour breakdown.",
         "ONLINE vs ACTIVE hours: Online hours are your whole session on the road (log on → log off). Active hours are the time you're actually on a job making money — logged per app (Uber Eats, DoorDash…) since many drivers run several at once. Utilisation = active ÷ online.",
         "TAX POSITION: whether you're ahead or behind on tax set-aside — tap \u201CUpdate tax set aside\u201D to log what you've put away. DEDUCTIONS: everything you've claimed year to date.",
-        "Best/worst days, your best platform and your best times to drive now live together under Driving insights (tap the Driving insights card).",
+        "Best/worst days, your best platform and your best times to drive live together under Driving insights (Reports \u2192 Insights).",
       ],
     },
     {
@@ -114,7 +116,7 @@ export default function Manual() {
       lines: [
         "On the Log tab, tap Add income or Add expense to log an entry.",
         "Tag each expense with a category (fuel, tolls, vehicle, phone, other) and the vehicle it belongs to.",
-        "Scan a receipt with your camera and GigTax reads the amount and supplier for you.",
+        "Tap Scan receipt and GigTax reads the amount and supplier for you. Use Log hours to record time online, and Delivery guarantee (when turned on) for Uber Eats jobs.",
         "To delete a scanned receipt photo, open the expense, tap \u201CRemove photo\u201D under the image, then Save — the expense stays, the photo goes.",
         ...(isUS ? [] : ["Rideshare (passengers): enter the FULL passenger fare before the platform's commission — GST is worked out on the whole fare. Log the platform's commission separately as an expense so you still claim it (and its GST credit)."]),
         "Tap the History header to expand your entries for the selected period; tap any entry to edit or delete it.",

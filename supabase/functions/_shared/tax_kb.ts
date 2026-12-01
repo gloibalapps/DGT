@@ -5,7 +5,7 @@ ride-sourcing" and "Motor vehicle expenses" guidance.
 
 A. CAR EXPENSE METHODS (choose ONE per car, per financial year)
 1. Cents per kilometre method
-   - Rate: 88 cents per business km for the 2024–25 financial year (85c for 2023–24). Updated yearly by the ATO.
+   - Rate: 88 cents per business km for 2024–25 and 2025–26; 91 cents for 2026–27 (includes a temporary 2c uplift). Updated yearly by the ATO.
    - Capped at 5,000 business km per car, per year.
    - No receipts required, but you must be able to show how you calculated your business km (e.g. diary/records).
    - The single rate already includes decline in value (depreciation), fuel, registration, insurance, servicing and repairs — you cannot claim these separately on top.
@@ -25,6 +25,10 @@ B. WHAT IS CLAIMABLE (work-related portion only)
    - Amenities for passengers, phone mount, in-car charger (work-related portion; higher-cost items may need to be depreciated).
    - Tax agent fees (deductible the following year).
    - Sunglasses/sun protection can be claimable for drivers exposed to sun while working (work-related portion).
+
+B2. INCOME TAX RATES (residents)
+   - 0% to $18,200; 16% to $45,000 (15% from 1 July 2026, 14% from 1 July 2027); 30% to $135,000; 37% to $190,000; 45% above. Medicare levy 2% (reduced for low incomes; 2025–26 single threshold $28,011).
+   - Subcontracted couriers and other contractors are self-employed: report the income as business income and keep invoices; PAYG wages are not covered by this app.
 
 C. WHAT IS NOT CLAIMABLE
    - The private-use portion of any expense.
@@ -85,9 +89,9 @@ C. WHAT IS NOT DEDUCTIBLE
 
 D. SELF-EMPLOYMENT & ESTIMATED TAX
    - Net profit from Schedule C is subject to self-employment tax of 15.3% (12.4% Social Security up to the annual wage base — $176,100 for 2025, $184,500 for 2026 — plus 2.9% Medicare with no cap), calculated on 92.35% of net profit, plus federal (and any state) income tax.
-   - The single-filer standard deduction is $15,000 for 2025 and $16,100 for 2026 (OBBBA-adjusted). One-half of your self-employment tax is deductible when working out income tax.
+   - The single-filer standard deduction is $15,750 for 2025 and $16,100 for 2026 (OBBBA-adjusted). One-half of your self-employment tax is deductible when working out income tax.
    - You generally must pay estimated taxes quarterly using Form 1040-ES if you expect to owe $1,000 or more. 2026 due dates: Apr 15, Jun 15, Sep 15 (2026) and Jan 15 (2027).
-   - A Form 1099-NEC or 1099-K from a platform reports income, but you must report ALL income even if you don't receive a form.
+   - A Form 1099-NEC or 1099-K from a platform reports income (the 1099-K threshold is $20,000 and 200 transactions; the 1099-NEC threshold rises to $2,000 for payments from 2026), but you must report ALL income even if you don't receive a form.
 
 E. RECORDS
    - Keep a contemporaneous mileage log (date, business miles, purpose) and receipts.

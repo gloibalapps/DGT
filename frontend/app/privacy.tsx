@@ -3,7 +3,7 @@ import { LegalDoc, LegalSection } from "@/src/legal";
 
 // Generated from the canonical policy (legal/privacy.md). Keep website/privacy.html,
 // legal_site/privacy and memory/privacy_policy.md in sync.
-const UPDATED = "4 November 2026";
+const UPDATED = "2 December 2026";
 
 const INTRO =
   "Drivers Gig Tax (\"Drivers Gig Tax\", \"GigTax\", \"we\", \"us\") is operated by [TO CONFIRM: legal entity name], ABN [TO CONFIRM], [TO CONFIRM: postal address], South Australia. This policy explains how we handle personal information under the Privacy Act 1988 (Cth) and the Australian Privacy Principles (APPs). Contact: support@driversgigtax.app · https://driversgigtax.app/privacy";
@@ -13,7 +13,7 @@ const SECTIONS: LegalSection[] = [
     "heading": "What we collect",
     "body": [
       "• Account: name, email and profile picture from Google Sign-In; Apple user identifier and (possibly private-relay) email from Sign in with Apple.",
-      "• Profile and tax settings: driver/legal or business name, region, gig platforms used, tax settings including a yes/no flag that you have a tax ID on file. We do not ask for or store your TFN or ABN number. Please do not enter your TFN anywhere in the app (including receipts, notes or the Ask assistant).",
+      "• Profile and tax settings: driver/legal or business name, region, gig platforms and company names you add, how you work with each (through an app or subcontracted, and a yes/no flag that you invoice with an ABN), tax settings including a yes/no flag that you have a tax ID on file. We do not ask for or store your TFN or ABN number. Please do not enter your TFN anywhere in the app (including receipts, notes or the Ask assistant).",
       "• Vehicle: registration, make/model, purchase price, finance details, odometer readings.",
       "• Trips: date, distance, start/end times and labels you type. Distance is calculated on your device; raw GPS coordinates are not uploaded to our servers.",
       "• Financial records: income, expenses, GST figures, shifts, Uber Eats jobs and receipt photos (stored on our servers).",

@@ -12,14 +12,19 @@ const US_SS_RATE = 0.124;
 const US_MEDICARE_RATE = 0.029;
 const US_SS_WAGE_BASE: Record<number, number> = { 2024: 168600, 2025: 176100, 2026: 184500 };
 const US_QUARTER_DUE: Record<number, string> = { 1: "15 Apr", 2: "15 Jun", 3: "15 Sep", 4: "15 Jan" };
-const US_STD: Record<number, number> = { 2024: 14600, 2025: 15000, 2026: 16100 };
+const US_STD: Record<number, number> = { 2024: 14600, 2025: 15750, 2026: 16100 };
 const US_BRACKETS: Record<number, [number, number][]> = {
   2025: [[11925, 0.1], [48475, 0.12], [103350, 0.22], [197300, 0.24], [250525, 0.32], [626350, 0.35], [Infinity, 0.37]],
   2026: [[12400, 0.1], [50400, 0.12], [105700, 0.22], [201775, 0.24], [256225, 0.32], [640600, 0.35], [Infinity, 0.37]],
 };
-const AU_BRACKETS: [number, number][] = [[18200, 0], [45000, 0.16], [135000, 0.3], [190000, 0.37], [Infinity, 0.45]];
+// Resident rates. The 16% rate falls to 15% from 1 Jul 2026 (FY2026-27) and 14% from 1 Jul 2027.
+function auBrackets(fyStart: number): [number, number][] {
+  const low = fyStart >= 2027 ? 0.14 : fyStart >= 2026 ? 0.15 : 0.16;
+  return [[18200, 0], [45000, low], [135000, 0.3], [190000, 0.37], [Infinity, 0.45]];
+}
 const AU_MEDICARE_LEVY = 0.02;
-const AU_MEDICARE_THRESHOLD = 27222;
+// Medicare levy low-income threshold for singles (2025-26: $28,011; levy phases in at 10c per $ above it).
+const AU_MEDICARE_THRESHOLD = 28011;
 const LOGBOOK_WINDOW_DAYS = 84;
 const US_STATE: Record<string, number> = {
   AK: 0, FL: 0, NV: 0, NH: 0, SD: 0, TN: 0, TX: 0, WA: 0, WY: 0,
@@ -150,10 +155,12 @@ export function usSeTax(netProfit: number, year?: number): number {
   const base = US_SS_WAGE_BASE[year ?? latest] ?? US_SS_WAGE_BASE[latest];
   return pyRound(Math.min(net, base) * US_SS_RATE + net * US_MEDICARE_RATE, 2);
 }
-export function auIncomeTax(taxable: number): number {
+export function auIncomeTax(taxable: number, fyStart?: number): number {
   taxable = Math.max(0, taxable);
-  const tax = bracketTax(taxable, AU_BRACKETS);
-  const levy = taxable > AU_MEDICARE_THRESHOLD ? taxable * AU_MEDICARE_LEVY : 0;
+  const fy = fyStart ?? auFyStart(taxToday()).getUTCFullYear();
+  const tax = bracketTax(taxable, auBrackets(fy));
+  const levy = taxable > AU_MEDICARE_THRESHOLD
+    ? Math.min(taxable * AU_MEDICARE_LEVY, (taxable - AU_MEDICARE_THRESHOLD) * 0.1) : 0;
   return pyRound(tax + levy, 2);
 }
 export function usStateTax(state: string | null | undefined, taxable: number): [string, number, number] {
