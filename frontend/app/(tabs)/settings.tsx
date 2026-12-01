@@ -208,7 +208,7 @@ export default function Settings() {
     <Screen header={<ScreenHeader title="Profile" />} scroll>
       {/* Account */}
       {user ? (
-        <ListCard label="Account">
+        <ListCard label="Account" collapsible defaultOpen summary={user.email}>
           <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64, paddingVertical: 12 }}>
             {user.picture ? (
               <Image source={{ uri: user.picture }} style={{ width: 40, height: 40, borderRadius: 20, marginRight: 12 }} contentFit="cover" />
@@ -231,14 +231,14 @@ export default function Settings() {
           <ListRow testID="set-signout" icon="log-out-outline" iconColor={colors.dim} label="Sign out" onPress={signOut} />
         </ListCard>
       ) : (
-        <ListCard label="Account">
+        <ListCard label="Account" collapsible defaultOpen summary="Not signed in">
           <ListRow testID="set-signin" icon="logo-google" label={signingIn ? "Signing in…" : "Sign in with Google"}
             sub="Keep your data safe and synced across your phones" onPress={signIn} />
         </ListCard>
       )}
 
       {/* Subscription */}
-      <ListCard label="Subscription">
+      <ListCard label="Subscription" collapsible summary={subActive ? "Active" : "Not subscribed"} summaryColor={subActive ? colors.profit : undefined}>
         <ListRow testID="set-subscription" icon="star-outline" label={subActive ? "GigTax" : "Subscribe to GigTax"}
           sub={subSub}
           value={subActive ? "Active" : undefined} valueColor={colors.profit}
@@ -251,7 +251,7 @@ export default function Settings() {
 
       {/* Backups — Google Drive */}
       {backup?.connected ? (
-        <ListCard label="Backups">
+        <ListCard label="Backups" collapsible summary={backupStale ? "Backup overdue" : lastBackup ? `Last ${lastBackup}` : "Connected"} summaryColor={backupStale ? colors.warm : colors.profit}>
           <ListRow icon="cloud-done-outline" iconColor={colors.profit} label="Google Drive connected"
             sub={`${backup.email || "Your Drive"} · ${lastBackup ? `last backup ${lastBackup}` : "not backed up yet"}`} />
           {backupStale ? (
@@ -276,7 +276,7 @@ export default function Settings() {
           </Pressable>
         </ListCard>
       ) : (
-        <ListCard label="Backups">
+        <ListCard label="Backups" collapsible summary="Not connected">
           <ListRow icon="cloud-outline" label="Back up to Google Drive"
             sub={backup?.needs_reauth ? "Reconnect needed — please connect again" : "Keep your receipts & records safe in your own Drive"} />
           <View style={{ paddingVertical: 12 }}>
@@ -287,7 +287,7 @@ export default function Settings() {
       )}
 
       {/* Driver */}
-      <ListCard label="Driver">
+      <ListCard label="Driver" collapsible summary={name.trim() || "Add your name"}>
         <View style={{ paddingTop: 12 }}>
           <Field label="Your name" hint="Shown on your dashboard">
             <Input testID="set-driver-name" value={name} onChangeText={setName}
@@ -305,7 +305,7 @@ export default function Settings() {
       </View>
 
       {/* Platforms */}
-      <ListCard label="Platforms">
+      <ListCard label="Platforms" collapsible summary={profile.platforms.length ? `${profile.platforms.length} on` : "None selected"}>
         {platformsForWorkType(profile.work_type).map((p) => {
           const on = profile.platforms.includes(p.name);
           return (
@@ -319,7 +319,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Uber Eats guarantee */}
-      <ListCard label="Delivery jobs & Uber Eats guarantee">
+      <ListCard label="Delivery jobs & Uber Eats guarantee" collapsible summary={ueEnabled(profile) ? "On" : "Off"}>
         <ListRow label="Log food delivery jobs" sub="Enter each job (Uber Eats, DoorDash, Menulog…). Uber Eats jobs also check the engaged-time guarantee."
           right={<Toggle testID="ue-toggle" value={ueEnabled(profile)}
             onChange={() => updateProfile({ ue_guarantee_enabled: !ueEnabled(profile) } as any)} />} />
@@ -335,7 +335,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Tracking */}
-      <ListCard label="Tracking">
+      <ListCard label="Tracking" collapsible summary={autoOn ? "Auto-detect on" : "Auto-detect off"}>
         <ListRow label="Detect drives automatically" sub="Logs each drive in the background; tag it Business or Private later."
           right={<Toggle testID="autotrack-toggle" value={autoOn} onChange={toggleAuto} />} />
         {Platform.OS === "android" ? (
@@ -346,7 +346,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Tax */}
-      <ListCard label="Tax">
+      <ListCard label="Tax" collapsible summary={taxComplete ? "Complete" : "Needs setup"} summaryColor={taxComplete ? colors.profit : colors.warm}>
         <ListRow testID="set-tax-setup" icon={taxComplete ? "checkmark-circle" : "alert-circle-outline"}
           iconColor={taxComplete ? colors.profit : colors.warm} label="Tax setup"
           sub={taxComplete ? "Complete — registration, method & details on file" : "Add legal name, registration status and more"}
@@ -359,7 +359,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Vehicles */}
-      <ListCard label="Vehicles">
+      <ListCard label="Vehicles" collapsible summary={`${vehicles.length} vehicle${vehicles.length === 1 ? "" : "s"}`}>
         {vehicles.map((v) => {
           const active = v.id === activeVehicleId;
           const disposed = !!v.disposal_date;
@@ -383,7 +383,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Region & preferences */}
-      <ListCard label="Region & preferences">
+      <ListCard label="Region & preferences" collapsible summary={`${COUNTRIES.find((c) => c.code === profile.country)?.name ?? profile.country} · ${mode === "dark" ? "Dark" : "Light"}`}>
         <View style={{ paddingVertical: 12 }}>
           <Field label="Country" hint="Switching updates your reports, mileage rates and currency.">
             <Select testID="set-country" title="Country" value={profile.country}
@@ -413,7 +413,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Help */}
-      <ListCard label="Help">
+      <ListCard label="Help" collapsible>
         <ListRow testID="set-manual" icon="book-outline" label="User guide" onPress={() => router.push("/manual" as any)} />
         <ListRow testID="set-privacy" icon="shield-checkmark-outline" label="Privacy Policy" onPress={() => router.push("/privacy" as any)} />
         <ListRow testID="set-terms" icon="document-text-outline" label="Terms of Service" onPress={() => router.push("/terms" as any)} />
