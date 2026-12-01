@@ -37,13 +37,13 @@ export const US_NO_INCOME_TAX_STATES = ["AK", "FL", "NV", "NH", "SD", "TN", "TX"
 export const WORK_TYPES = [
   {
     key: "passengers",
-    label: "Carry passengers",
+    label: "Taxi / rideshare",
     hint: "Rideshare (Uber, DiDi, Ola). Requires GST registration from your first dollar.",
     icon: "car-outline",
   },
   {
     key: "delivery",
-    label: "Deliver goods & food",
+    label: "Courier / delivery",
     hint: "Delivery (DoorDash, Uber Eats, Menulog, Amazon Flex). GST only above $75k.",
     icon: "fast-food-outline",
   },
