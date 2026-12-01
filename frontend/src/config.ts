@@ -16,6 +16,12 @@ export const COUNTRIES: CountryCfg[] = [
   { code: "CA", name: "Canada", currency: "CAD", symbol: "$", distanceUnit: "km", active: false },
 ];
 
+// Flag emoji per app country code (the app uses "UK"; ISO flag code is GB).
+const FLAGS: Record<string, string> = { AU: "🇦🇺", US: "🇺🇸", UK: "🇬🇧", CA: "🇨🇦" };
+export function countryFlag(code?: string | null): string {
+  return (code && FLAGS[code]) || "🏳️";
+}
+
 export const AU_STATES = ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT"];
 
 // US states + DC (state income-tax guidance can be layered in later).
