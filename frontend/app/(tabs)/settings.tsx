@@ -299,10 +299,13 @@ export default function Settings() {
       </ListCard>
 
       {/* Work type */}
-      <AppText variant="section" style={{ marginBottom: 8, marginLeft: 4 }}>Work type</AppText>
-      <View style={{ marginHorizontal: -20, marginBottom: 16 }}>
-        <SegmentedTabs options={workOptions} value={profile.work_type} onChange={setWorkType} testIDPrefix="set-worktype" />
-      </View>
+      <ListCard label="Work type" collapsible summary={workOptions.find((o) => o.key === profile.work_type)?.label ?? ""}>
+        {WORK_TYPES.map((w, i) => (
+          <ListRow key={w.key} testID={`set-worktype-${w.key}`} icon={w.icon as any} label={workOptions[i].label}
+            right={profile.work_type === w.key ? <Ionicons name="checkmark-circle" size={22} color={colors.accent} /> : undefined}
+            onPress={() => setWorkType(w.key)} />
+        ))}
+      </ListCard>
 
       {/* Platforms */}
       <ListCard label="Platforms" collapsible summary={profile.platforms.length ? `${profile.platforms.length} on` : "None selected"}>
