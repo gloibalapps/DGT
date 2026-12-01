@@ -1,7 +1,7 @@
 import React from "react";
 import { LegalDoc, LegalSection } from "@/src/legal";
 
-const UPDATED = "19 June 2026";
+const UPDATED = "2 December 2026";
 
 const INTRO =
   "These Terms of Service (\u201CTerms\u201D) govern your use of the GigTax mobile application, operated by Global Apps AI (\u201Cwe\u201D, \u201Cus\u201D, \u201Cour\u201D). By downloading or using GigTax you agree to these Terms. If you do not agree, please do not use the app.";
@@ -18,6 +18,13 @@ const SECTIONS: LegalSection[] = [
     body: [
       "GigTax provides estimates and general information to help you plan. It is not tax, accounting, legal or financial advice, and it is not a substitute for a registered tax professional.",
       "Your actual tax obligations depend on your complete records and your country\u2019s tax laws. Always confirm your figures with a qualified tax agent or accountant before you lodge or file. You are responsible for the accuracy of the information you enter and for your own tax filings.",
+    ],
+  },
+  {
+    heading: "Rates and thresholds",
+    body: [
+      "Tax rates, thresholds and mileage rates in GigTax (for example ATO and IRS figures) are updated from time to time and may be out of date when you use the app. Check the current figures with the ATO or IRS, or a registered tax professional, before you lodge or file.",
+      "Company names and contract details you enter (such as whether you are subcontracted) are for your own records. They do not determine whether you are an employee or a contractor for tax or legal purposes.",
     ],
   },
   {
