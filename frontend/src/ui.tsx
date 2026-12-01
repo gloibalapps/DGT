@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { LayoutAnimation } from "react-native";
 import { storage } from "@/src/utils/storage";
+import { COUNTRIES, countryFlag } from "@/src/config";
 import {
   Text, TextProps, View, ViewProps, Pressable, StyleSheet, ScrollView,
   ActivityIndicator, TextInput, TextInputProps, Platform, Modal,
@@ -114,9 +115,10 @@ export function ScreenHeader({ title, right }:
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         {right}
         {profile?.country ? (
-          <View testID="header-country" style={{ paddingHorizontal: 8, height: 24, borderRadius: 6, justifyContent: "center",
-            borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-            <AppText variant="section" color={colors.rowLabel} style={{ letterSpacing: 0.3 }}>{profile.country}</AppText>
+          <View testID="header-country" accessible accessibilityLabel={COUNTRIES.find((c) => c.code === profile.country)?.name ?? profile.country}
+            style={{ paddingHorizontal: 6, height: 28, borderRadius: 8, justifyContent: "center", alignItems: "center",
+              borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+            <Text style={{ fontSize: 16, lineHeight: 20 }}>{countryFlag(profile.country)}</Text>
           </View>
         ) : null}
       </View>
