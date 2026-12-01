@@ -248,7 +248,7 @@ export async function openPostgres(dsn: string): Promise<Db> {
       return rows[0] ?? null;
     },
     async insertOne(doc: Doc) {
-      await sql.unsafe(`insert into gigtax.${safeField(name)}(doc) values ($1::jsonb)`, [JSON.stringify(doc)]);
+      await sql.unsafe(`insert into gigtax.${safeField(name)}(doc) values ($1::text::jsonb)`, [JSON.stringify(doc)]);
       return { modified_count: 1, deleted_count: 1, matched_count: 1 };
     },
     async insertMany(docs: Doc[]) {
@@ -318,12 +318,12 @@ function whereSql(flt: Filter | undefined): { sql: string; args: unknown[] } {
       for (const [op, v] of Object.entries(cond as Record<string, unknown>)) {
         if (op === "$in") {
           args.push(JSON.stringify(v));
-          parts.push(`${j} in (select jsonb_array_elements($${args.length}::jsonb))`);
+          parts.push(`${j} in (select jsonb_array_elements($${args.length}::text::jsonb))`);
         } else if (op === "$ne") {
           if (v == null) parts.push(`(${j} is not null and ${j} <> 'null'::jsonb)`);
           else {
             args.push(JSON.stringify(v));
-            parts.push(`(${j} is null or ${j} <> $${args.length}::jsonb)`);
+            parts.push(`(${j} is null or ${j} <> $${args.length}::text::jsonb)`);
           }
         } else if (op === "$lt" || op === "$lte" || op === "$gt" || op === "$gte") {
           const sym = { $lt: "<", $lte: "<=", $gt: ">", $gte: ">=" }[op];
@@ -334,7 +334,7 @@ function whereSql(flt: Filter | undefined): { sql: string; args: unknown[] } {
     } else if (cond == null) parts.push(`(${j} is null or ${j} = 'null'::jsonb)`);
     else {
       args.push(JSON.stringify(cond));
-      parts.push(`${j} = $${args.length}::jsonb`);
+      parts.push(`${j} = $${args.length}::text::jsonb`);
     }
   }
   return { sql: parts.join(" and ") || "true", args };
@@ -356,14 +356,14 @@ async function updateRows(
   );
   for (const r of rows) {
     const next = applyUpdate(r.doc as Doc, update, false);
-    await sql.unsafe(`update gigtax.${safeField(name)} set doc = $1::jsonb where _pk = $2`, [JSON.stringify(next), r._pk]);
+    await sql.unsafe(`update gigtax.${safeField(name)} set doc = $1::text::jsonb where _pk = $2`, [JSON.stringify(next), r._pk]);
   }
   if (!rows.length && upsert) {
     const base: Doc = {};
     for (const [k, v] of Object.entries(flt)) {
       if (v == null || typeof v !== "object") base[k] = v;
     }
-    await sql.unsafe(`insert into gigtax.${safeField(name)}(doc) values ($1::jsonb)`, [JSON.stringify(applyUpdate(base, update, true))]);
+    await sql.unsafe(`insert into gigtax.${safeField(name)}(doc) values ($1::text::jsonb)`, [JSON.stringify(applyUpdate(base, update, true))]);
   }
   const n = rows.length;
   return { modified_count: n, deleted_count: n, matched_count: n };
