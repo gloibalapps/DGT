@@ -8,6 +8,7 @@ import { useTheme } from "@/src/theme";
 import { api, IncomeT, ExpenseT } from "@/src/api";
 import { CATEGORIES } from "@/src/config";
 import { isoToAU } from "@/src/date";
+import { MoneyInsights } from "@/src/MoneyInsights";
 import { RANGE_OPTIONS, rangeFor, type RangeKey } from "@/src/reportRange";
 import {
   Screen, ScreenHeader, AppText, Money, Spinner, DateField, useToast, fmtMoney,
@@ -19,6 +20,7 @@ const TABS = [
   { key: "income", label: "Income" },
   { key: "expenses", label: "Expenses" },
   { key: "tax", label: "Tax" },
+  { key: "insights", label: "Insights" },
 ];
 
 const CAT_LABEL: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label]));
@@ -86,6 +88,7 @@ export default function Reports() {
   return (
     <Screen>
       <ScreenHeader title="Reports" />
+      {tab !== "insights" ? (<>
       <View style={{ flexDirection: "row", gap: 12, paddingHorizontal: 20, marginBottom: 8 }}>
         <View style={{ flex: 1 }}>
           <Select testID="range-select" title="Period" value={rangeKey} onChange={(k) => setRangeKey(k as RangeKey)}
@@ -102,13 +105,16 @@ export default function Reports() {
           <View style={{ flex: 1 }}><DateField testID="range-custom-end" value={customEnd} onChange={setCustomEnd} maxToday /></View>
         </View>
       ) : null}
+      </>) : null}
       <UnderlineTabs options={TABS} value={tab} onChange={setTab} testIDPrefix="rtab" />
 
       {loading || !data ? <Spinner /> : (
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-          <AppText testID="report-range" variant="caption" color={colors.dim} style={{ marginBottom: 16 }}>
-            {isoToAU(data.start)} – {isoToAU(data.end)}
-          </AppText>
+          {tab !== "insights" ? (
+            <AppText testID="report-range" variant="caption" color={colors.dim} style={{ marginBottom: 16 }}>
+              {isoToAU(data.start)} – {isoToAU(data.end)}
+            </AppText>
+          ) : <MoneyInsights />}
 
           {tab === "overview" ? (
             <>

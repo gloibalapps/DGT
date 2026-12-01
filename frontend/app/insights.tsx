@@ -161,7 +161,7 @@ export default function Insights() {
               </View>
             ) : (
               <AppText variant="caption" color={colors.dim} style={{ marginTop: 12, lineHeight: 16 }}>
-                Tap “Log hours” on the Money tab to record your online time — then this recap shows your real {symbol}/hour.
+                Tap “Log hours” on the Log tab to record your online time — then this recap shows your real {symbol}/hour.
               </AppText>
             )}
           </Card>
