@@ -8,7 +8,7 @@ import { Image } from "expo-image";
 import { useTheme } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { api } from "@/src/api";
-import { AppText, Card, PrimaryButton, Input, Field, ChipRow, useToast, DateField } from "@/src/ui";
+import { AppText, Card, PrimaryButton, Input, Field, ChipRow, useToast, DateField, ThemeToggleButton } from "@/src/ui";
 import { COUNTRIES, US_STATES, WORK_TYPES, platformsForWorkType, OWNERSHIP, FREQUENCIES, WEEK_DAYS, flagUrl } from "@/src/config";
 
 export default function Onboarding() {
@@ -96,8 +96,9 @@ export default function Onboarding() {
           <View style={{ height: 4, backgroundColor: colors.surfaceAlt, borderRadius: 999, overflow: "hidden" }}>
             <View style={{ height: 4, width: `${((step + 1) / total) * 100}%`, backgroundColor: colors.accent }} />
           </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 10 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
             <AppText variant="label" color={colors.dim}>Step {step + 1} of {total}</AppText>
+            <ThemeToggleButton />
             {step > 0 ? (
               <Pressable testID="onboarding-back" onPress={() => setStep(step - 1)}>
                 <AppText variant="label" color={colors.accent}>Back</AppText>
