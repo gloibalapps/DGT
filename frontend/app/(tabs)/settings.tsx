@@ -383,7 +383,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Region & preferences */}
-      <ListCard label="Region & preferences" collapsible summary={`${COUNTRIES.find((c) => c.code === profile.country)?.name ?? profile.country} · ${mode === "dark" ? "Dark" : "Light"}`}>
+      <ListCard label="Region & preferences" collapsible summary={`${COUNTRIES.find((c) => c.code === profile.country)?.name ?? profile.country}`}>
         <View style={{ paddingVertical: 12 }}>
           <Field label="Country" hint="Switching updates your reports, mileage rates and currency.">
             <Select testID="set-country" title="Country" value={profile.country}
@@ -408,8 +408,6 @@ export default function Settings() {
               onChange={(k) => updateProfile({ week_start: Number(k) } as any)} />
           </Field>
         </View>
-        <ListRow label="Match phone theme" right={<Toggle testID="theme-system-toggle" value={preference === "system"} onChange={() => setPreference(preference === "system" ? mode : "system")} />} />
-        <ListRow label="Dark theme" right={<Toggle testID="theme-toggle" value={mode === "dark"} onChange={toggle} />} />
       </ListCard>
 
       {/* Help */}
