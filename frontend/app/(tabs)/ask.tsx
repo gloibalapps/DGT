@@ -102,7 +102,7 @@ export default function Ask() {
                   borderWidth: m.role === "user" ? 0 : 1, borderColor: colors.border,
                 }}>
                   <AppText variant="body"
-                    color={m.role === "user" ? "#FFFFFF" : colors.text}
+                    color={m.role === "user" ? colors.onAccent : colors.text}
                     style={{ lineHeight: 21 }}>{m.text}</AppText>
                 </View>
               </View>
@@ -143,7 +143,7 @@ export default function Ask() {
               width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center",
               backgroundColor: input.trim() && !loading ? colors.accent : colors.surfaceAlt,
             }}>
-            <Ionicons name="arrow-up" size={22} color={input.trim() && !loading ? "#FFFFFF" : colors.dim} />
+            <Ionicons name="arrow-up" size={22} color={input.trim() && !loading ? colors.onAccent : colors.dim} />
           </Pressable>
         </View>
       </KeyboardAvoidingView>

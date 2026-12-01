@@ -26,7 +26,7 @@ import { ueEnabled } from "@/src/ueParse";
 import { isoToAU } from "@/src/date";
 
 export default function Settings() {
-  const { colors, mode, toggle } = useTheme();
+  const { colors, mode, toggle, preference, setPreference } = useTheme();
   const { profile, updateProfile, version, vehicles, activeVehicleId, setActiveVehicle, reloadProfile, reloadVehicles, refresh } = useStore();
   const { user, signIn, signingIn, signOut } = useAuth();
   const { isActive: subActive, managed: subManaged, presentCustomerCenter, server: subServer, expired: subExpired } = useSubscription();
@@ -408,6 +408,7 @@ export default function Settings() {
               onChange={(k) => updateProfile({ week_start: Number(k) } as any)} />
           </Field>
         </View>
+        <ListRow label="Match phone theme" right={<Toggle testID="theme-system-toggle" value={preference === "system"} onChange={() => setPreference(preference === "system" ? mode : "system")} />} />
         <ListRow label="Dark theme" right={<Toggle testID="theme-toggle" value={mode === "dark"} onChange={toggle} />} />
       </ListCard>
 

@@ -65,7 +65,7 @@ export function UEJobRow({ d, onChange, onDelete, onSave, selected, onToggle, te
         </View>
         {d.dup ? (
           <View style={{ backgroundColor: colors.loss, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
-            <AppText variant="section" color="#FFFFFF">DUPLICATE</AppText>
+            <AppText variant="section" color={colors.onAccent}>DUPLICATE</AppText>
           </View>
         ) : null}
         <Pressable testID={`${testID}-delete`} onPress={onDelete} hitSlop={8}
