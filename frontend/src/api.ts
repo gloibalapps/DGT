@@ -165,6 +165,7 @@ export interface ProfileT {
   driver_name?: string | null;
   work_type: "passengers" | "delivery" | "both";
   platforms: string[];
+  platform_details?: Record<string, { engagement?: "platform" | "subcontract"; invoice_abn?: boolean }>;
   vehicle_ownership: "own" | "loan" | "lease" | "rental" | "rent_to_buy";
   acquisition_date?: string | null;
   recurring_payment?: {

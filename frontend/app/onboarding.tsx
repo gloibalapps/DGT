@@ -8,8 +8,9 @@ import { Image } from "expo-image";
 import { useTheme } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { api } from "@/src/api";
-import { AppText, Card, PrimaryButton, Input, Field, ChipRow, useToast, DateField, ThemeToggleButton } from "@/src/ui";
-import { COUNTRIES, US_STATES, WORK_TYPES, platformsForWorkType, OWNERSHIP, FREQUENCIES, WEEK_DAYS, flagUrl } from "@/src/config";
+import { PlatformDetailsEditor, type PlatformDetails } from "@/src/PlatformDetails";
+import { AppText, Card, PrimaryButton, SecondaryButton, Input, Field, ChipRow, useToast, DateField, ThemeToggleButton } from "@/src/ui";
+import { COUNTRIES, US_STATES, WORK_TYPES, PLATFORMS, platformsForWorkType, OWNERSHIP, FREQUENCIES, WEEK_DAYS, flagUrl } from "@/src/config";
 
 export default function Onboarding() {
   const { colors } = useTheme();
@@ -23,6 +24,8 @@ export default function Onboarding() {
   const [region, setRegion] = useState("NSW");
   const [workType, setWorkType] = useState<string>("");
   const [platforms, setPlatforms] = useState<string[]>([]);
+  const [platformDetails, setPlatformDetails] = useState<PlatformDetails>({});
+  const [customCompany, setCustomCompany] = useState("");
   const [ownership, setOwnership] = useState<string>("");
   const [acqDate, setAcqDate] = useState("");
   const [recEnabled, setRecEnabled] = useState(false);
@@ -32,13 +35,13 @@ export default function Onboarding() {
   const [recAnchorDate, setRecAnchorDate] = useState("");
   const [weekStart, setWeekStart] = useState(0);
 
-  const total = 5;
+  const total = 6;
 
   const canNext = () => {
     if (step === 0) return !!country && !!region;
     if (step === 1) return !!workType;
     if (step === 2) return platforms.length >= 1;
-    if (step === 3) return !!ownership;
+    if (step === 4) return !!ownership;
     return true;
   };
 
@@ -57,7 +60,7 @@ export default function Onboarding() {
       rec = { amount: amt, frequency: recFreq as any, anchor_type: recAnchorType, anchor_date: chosen };
     }
     const p = await updateProfile({
-      country, region, work_type: workType as any, platforms,
+      country, region, work_type: workType as any, platforms, platform_details: platformDetails,
       vehicle_ownership: ownership as any,
       acquisition_date: acqISO,
       recurring_payment: rec,
@@ -198,11 +201,40 @@ export default function Onboarding() {
                     </Pressable>
                   );
                 })}
+                {platforms.filter((n) => !PLATFORMS.some((x) => x.name === n)).map((n) => (
+                  <Pressable key={n} onPress={() => togglePlatform(n)}
+                    style={{ paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.accent,
+                      borderWidth: 1, borderColor: colors.accent }}>
+                    <AppText variant="bodyMed" color={colors.bg}>{n}</AppText>
+                  </Pressable>
+                ))}
+              </View>
+              <View style={{ marginTop: 20 }}>
+                <Field label="Other company" hint="Taxi or courier company not listed? Add its name. You can add more later in Profile.">
+                  <Input testID="onboarding-custom-company" value={customCompany} onChangeText={setCustomCompany}
+                    placeholder="e.g. 13cabs, Toll Couriers" autoCapitalize="words" />
+                </Field>
+                <SecondaryButton testID="onboarding-custom-company-add" label="Add company" icon="add" disabled={!customCompany.trim()}
+                  onPress={() => {
+                    const n = customCompany.trim().slice(0, 40);
+                    if (n && !platforms.some((x) => x.toLowerCase() === n.toLowerCase())) setPlatforms((c) => [...c, n]);
+                    setCustomCompany("");
+                  }} />
               </View>
             </View>
           )}
 
           {step === 3 && (
+            <View>
+              <AppText variant="displaySemi" style={{ fontSize: 28, marginBottom: 4 }}>How do you work with them?</AppText>
+              <AppText variant="body" color={colors.dim} style={{ marginBottom: 12 }}>
+                Through the app, or subcontracted to a company. Optional — you can skip this.
+              </AppText>
+              <PlatformDetailsEditor platforms={platforms} details={platformDetails} onChange={setPlatformDetails} />
+            </View>
+          )}
+
+          {step === 4 && (
             <View>
               <AppText variant="displaySemi" style={{ fontSize: 28, marginBottom: 4 }}>Your vehicle</AppText>
               <AppText variant="body" color={colors.dim} style={{ marginBottom: 20 }}>
@@ -230,7 +262,7 @@ export default function Onboarding() {
             </View>
           )}
 
-          {step === 4 && (
+          {step === 5 && (
             <View>
               <AppText variant="displaySemi" style={{ fontSize: 28, marginBottom: 4 }}>Your week & payment</AppText>
               <AppText variant="body" color={colors.dim} style={{ marginBottom: 20 }}>
