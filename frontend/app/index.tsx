@@ -35,5 +35,5 @@ export default function Index() {
   }
 
   if (!profile.onboarded) return <Redirect href={"/onboarding" as any} />;
-  return <Redirect href={"/(tabs)/home" as any} />;
+  return <Redirect href={"/(tabs)/trips" as any} />;
 }
