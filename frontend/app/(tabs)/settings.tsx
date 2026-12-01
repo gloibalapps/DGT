@@ -22,6 +22,7 @@ import {
   PrimaryButton, SecondaryButton, useToast,
 } from "@/src/ui";
 import { connectDrive, runBackupAndWait, backupErrorText, backupStaleness, type BackupStatus } from "@/src/backup";
+import { PlatformDetailsEditor } from "@/src/PlatformDetails";
 import { ueEnabled } from "@/src/ueParse";
 import { isoToAU } from "@/src/date";
 
@@ -337,6 +338,16 @@ export default function Settings() {
               updateProfile({ platforms: [...profile.platforms, n] });
               setCustomPlatform("");
             }} />
+        </View>
+      </ListCard>
+
+      {/* How you work with each company */}
+      <ListCard label="Contract details" collapsible summary={profile.platforms.length ? `${profile.platforms.length} compan${profile.platforms.length === 1 ? "y" : "ies"}` : "None"}>
+        <View style={{ paddingVertical: 8 }}>
+          {profile.platforms.length ? (
+            <PlatformDetailsEditor platforms={profile.platforms} details={profile.platform_details || {}}
+              onChange={(d) => updateProfile({ platform_details: d } as any)} />
+          ) : <AppText variant="caption" color={colors.dim}>Add a company under Platforms first.</AppText>}
         </View>
       </ListCard>
 
