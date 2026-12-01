@@ -184,7 +184,7 @@ export default function Settings() {
 
   const taxComplete = !!profile.legal_name && (profile.registration_status === "registered" || profile.registration_status === "not_registered");
 
-  const workOptions = WORK_TYPES.map((w) => ({ key: w.key, label: ({ passengers: "Passengers", delivery: "Delivery", both: "Both" } as Record<string, string>)[w.key] ?? w.label }));
+  const workOptions = WORK_TYPES.map((w) => ({ key: w.key, label: ({ passengers: "Taxi", delivery: "Courier", both: "Both" } as Record<string, string>)[w.key] ?? w.label }));
   const setWorkType = (k: string) => {
     if (k === profile.work_type) return;
     const allowed = platformsForWorkType(k as any).map((p) => p.name);
