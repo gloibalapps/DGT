@@ -65,6 +65,8 @@ export const PLATFORMS: { name: string; type: "passengers" | "delivery" | "both"
   { name: "Menulog", type: "delivery" },
   { name: "Amazon Flex", type: "delivery" },
   { name: "HungryPanda", type: "delivery" },
+  { name: "Taxi (own fares)", type: "passengers" },
+  { name: "Courier (own clients)", type: "delivery" },
   { name: "Other", type: "both" },
 ];
 
