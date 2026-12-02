@@ -218,7 +218,7 @@ export default function Money_() {
           onPress={() => router.push({ pathname: "/entry" as any, params: { type: "expense" } })} />
       </View>
 
-      <PrimaryButton testID="expense-scan" label="Scan receipt" icon="camera-outline" style={{ marginBottom: 12 }}
+      <PrimaryButton testID="expense-scan" tone="soft" label="Scan receipt" icon="camera-outline" style={{ marginBottom: 12 }}
         onPress={() => router.push("/scan-receipt" as any)} />
       <SecondaryButton testID="hours-add" label="Log hours" icon="time-outline" style={{ marginBottom: 16 }}
         onPress={() => router.push({ pathname: "/entry" as any, params: { type: "shift" } })} />
