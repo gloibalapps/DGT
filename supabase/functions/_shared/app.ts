@@ -1416,6 +1416,7 @@ async function backupRoute(method: string, path: string, req: Request, deps: App
       connected: Boolean(row.refresh_token) && !row.needs_reauth, needs_reauth: Boolean(row.needs_reauth),
       email: row.email ?? null, last_backup_at: row.last_backup_at ?? null, last_backup_count: row.last_backup_count ?? null,
       backup_state: row.backup_state || "idle", last_error: row.last_error ?? null,
+      backup_history: row.backup_history ?? [],
     });
   }
   if (path === "/api/backups/disconnect" && method === "POST") {
@@ -1442,7 +1443,9 @@ async function backupRoute(method: string, path: string, req: Request, deps: App
   }
   if (path === "/api/backups/restore" && method === "POST") {
     try {
-      return json(await restoreProfile(deps.db, envGet(deps, "DRIVE_ENCRYPTION_KEY"), pid, deps.env ?? Deno.env.toObject(), deps.fetch ?? fetch));
+      let version = 0;
+      try { version = Number((await req.clone().json())?.version) || 0; } catch { /* no body */ }
+      return json(await restoreProfile(deps.db, envGet(deps, "DRIVE_ENCRYPTION_KEY"), pid, deps.env ?? Deno.env.toObject(), deps.fetch ?? fetch, version));
     } catch (e) {
       if (e instanceof HttpError) return json({ detail: e.detail }, e.status);
       return json({ detail: "Backup failed — check your connection and try again" }, 502);
