@@ -371,7 +371,7 @@ export default function Mileage() {
       )}
 
       {/* ---- Today ---- */}
-      <ListCard label={`Today${tracking ? " · incl. live drive" : ""}`}>
+      <ListCard>
         <ListRow testID="mileage-today" strong label={`Total ${unit}`} value={`${(today.total_km + (tracking ? dist * cal : 0)).toFixed(1)} ${unit}`} />
         <ListRow label={`Business ${unit}`} value={`${(today.business_km + (tracking ? dist * cal : 0)).toFixed(1)} ${unit}`} />
         <ListRow label={`Private ${unit}`} value={`${Number(today.private_km).toFixed(1)} ${unit}`} />
