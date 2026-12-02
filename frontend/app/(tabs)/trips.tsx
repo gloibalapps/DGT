@@ -15,7 +15,7 @@ import { useLocationDisclosure } from "@/src/LocationDisclosure";
 import { getPendingDrives, clearPendingDrive, PendingDrive, startManualDrive, getManualLive, stopManualDrive, ingestManualPoint, isManualRunning, ensureManualUpdates, manualUsesBackgroundTask, type GpsPhase } from "@/src/autotrack";
 import { shouldRestartLocationUpdates } from "@/src/gpsTrack";
 import {
-  Screen, ScreenHeader, Card, AppText, IconButton, Spinner, Field, Select, HeroCard, ListCard, ListRow, SectionLabel,
+  Screen, ScreenHeader, Card, AppText, IconButton, Spinner, Field, Select, HeroCard, ListCard, ListRow, SectionLabel, SegmentedTabs,
   EmptyState, PrimaryButton, SecondaryButton, useToast, fmtMoney, Input,
 } from "@/src/ui";
 
@@ -23,7 +23,7 @@ const BATTERY_PROMPT_KEY = "gigtax.battery_prompt_seen";
 
 export default function Mileage() {
   const { colors } = useTheme();
-  const { version, refresh, vehicles, activeVehicleId, setActiveVehicle, reloadVehicles } = useStore();
+  const { profile, version, refresh, vehicles, activeVehicleId, setActiveVehicle, reloadVehicles } = useStore();
   const { show } = useToast();
   const router = useRouter();
   const [trips, setTrips] = useState<TripT[]>([]);
@@ -32,6 +32,7 @@ export default function Mileage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [statPeriod, setStatPeriod] = useState<"today" | "week" | "month">("today");
 
   // GPS shift state. Distance is auto-saved to storage by a background
   // foreground-service task, so it survives screen-off and even app kills.
@@ -370,12 +371,44 @@ export default function Mileage() {
         </View>
       )}
 
-      {/* ---- Today ---- */}
-      <ListCard>
-        <ListRow label={`Business ${unit}`} value={`${(today.business_km + (tracking ? dist * cal : 0)).toFixed(1)} ${unit}`} />
-        <ListRow label={`Private ${unit}`} value={`${Number(today.private_km).toFixed(1)} ${unit}`} />
-        <ListRow label="Business use" value={`${today.business_pct}%`} />
-      </ListCard>
+      {/* ---- Distance stats ---- */}
+      {(() => {
+        let biz = today.business_km + (tracking ? dist * cal : 0);
+        let priv = Number(today.private_km);
+        let pct = today.business_pct;
+        if (statPeriod !== "today") {
+          const now = new Date();
+          const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          let from: string;
+          if (statPeriod === "month") from = iso(new Date(now.getFullYear(), now.getMonth(), 1));
+          else {
+            const ws = Number(profile?.week_start ?? 0); // 0 = Monday
+            const back = (now.getDay() + 6 - ws + 7) % 7;
+            from = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back));
+          }
+          biz = 0; priv = 0;
+          for (const t of trips) {
+            if (t.date < from) continue;
+            const f = t.type === "business" ? 1 : t.type === "personal" ? 0 : (t.business_pct ?? 50) / 100;
+            biz += t.distance_km * f; priv += t.distance_km * (1 - f);
+          }
+          biz += tracking ? dist * cal : 0;
+          pct = biz + priv > 0 ? Math.round((biz / (biz + priv)) * 100) : 0;
+        }
+        return (
+          <>
+            <View style={{ marginHorizontal: -20, marginBottom: 12 }}>
+              <SegmentedTabs testIDPrefix="mileage-period" value={statPeriod} onChange={(k) => setStatPeriod(k as any)}
+                options={[{ key: "today", label: "Today" }, { key: "week", label: "Week" }, { key: "month", label: "Month" }]} />
+            </View>
+            <ListCard>
+              <ListRow label={`Business ${unit}`} value={`${biz.toFixed(1)} ${unit}`} />
+              <ListRow label={`Private ${unit}`} value={`${priv.toFixed(1)} ${unit}`} />
+              <ListRow label="Business use" value={`${pct}%`} />
+            </ListCard>
+          </>
+        );
+      })()}
 
       {/* ---- Day odometer check (compare + auto-correct this car) ---- */}
       {activeVehicle?.id && !tracking && pendingTag == null ? (
