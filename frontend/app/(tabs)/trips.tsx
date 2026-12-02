@@ -372,11 +372,9 @@ export default function Mileage() {
 
       {/* ---- Today ---- */}
       <ListCard>
-        <ListRow testID="mileage-today" strong label={`Total ${unit}`} value={`${(today.total_km + (tracking ? dist * cal : 0)).toFixed(1)} ${unit}`} />
         <ListRow label={`Business ${unit}`} value={`${(today.business_km + (tracking ? dist * cal : 0)).toFixed(1)} ${unit}`} />
         <ListRow label={`Private ${unit}`} value={`${Number(today.private_km).toFixed(1)} ${unit}`} />
         <ListRow label="Business use" value={`${today.business_pct}%`} />
-        {today.per_business_km != null ? <ListRow label={`Earned / business ${unit}`} value={fmtMoney(today.per_business_km)} /> : null}
       </ListCard>
 
       {/* ---- Day odometer check (compare + auto-correct this car) ---- */}
