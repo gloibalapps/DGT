@@ -22,6 +22,7 @@ import {
   PrimaryButton, SecondaryButton, useToast,
 } from "@/src/ui";
 import { connectDrive, runBackupAndWait, backupErrorText, backupStaleness, type BackupStatus } from "@/src/backup";
+import { CompanyPicker } from "@/src/CompanyPicker";
 import { PlatformDetailsEditor } from "@/src/PlatformDetails";
 import { ueEnabled } from "@/src/ueParse";
 import { isoToAU } from "@/src/date";
@@ -310,34 +311,11 @@ export default function Settings() {
         ))}
       </ListCard>
 
-      {/* Platforms */}
-      <ListCard label="Platforms" collapsible summary={profile.platforms.length ? `${profile.platforms.length} on` : "None selected"}>
-        {platformsForWorkType(profile.work_type).map((p) => {
-          const on = profile.platforms.includes(p.name);
-          return (
-            <ListRow key={p.name} label={p.name}
-              right={<Toggle testID={`set-platform-${p.name}`} value={on} onChange={() => {
-                const next = on ? profile.platforms.filter((x) => x !== p.name) : [...profile.platforms, p.name];
-                updateProfile({ platforms: next });
-              }} />} />
-          );
-        })}
-        {profile.platforms.filter((n) => !PLATFORMS.some((x) => x.name === n)).map((n) => (
-          <ListRow key={n} label={n}
-            right={<Toggle testID={`set-platform-${n}`} value onChange={() => updateProfile({ platforms: profile.platforms.filter((x) => x !== n) })} />} />
-        ))}
+      {/* Companies you drive for */}
+      <ListCard label="Companies" collapsible summary={profile.platforms.length ? `${profile.platforms.length} added` : "None yet"}>
         <View style={{ paddingVertical: 12 }}>
-          <Field label="Add your own company" hint="Taxi or courier company not listed? Add its name and it appears when you log income.">
-            <Input testID="set-platform-custom" value={customPlatform} onChangeText={setCustomPlatform}
-              placeholder="e.g. 13cabs, Toll Couriers" autoCapitalize="words" />
-          </Field>
-          <SecondaryButton testID="set-platform-custom-add" label="Add company" icon="add" disabled={!customPlatform.trim()}
-            onPress={() => {
-              const n = customPlatform.trim().slice(0, 40);
-              if (!n || profile.platforms.some((x) => x.toLowerCase() === n.toLowerCase())) { setCustomPlatform(""); return; }
-              updateProfile({ platforms: [...profile.platforms, n] });
-              setCustomPlatform("");
-            }} />
+          <CompanyPicker selected={profile.platforms} workType={profile.work_type}
+            onChange={(next) => updateProfile({ platforms: next })} />
         </View>
       </ListCard>
 
@@ -347,7 +325,7 @@ export default function Settings() {
           {profile.platforms.length ? (
             <PlatformDetailsEditor platforms={profile.platforms} details={profile.platform_details || {}}
               onChange={(d) => updateProfile({ platform_details: d } as any)} />
-          ) : <AppText variant="caption" color={colors.dim}>Add a company under Platforms first.</AppText>}
+          ) : <AppText variant="caption" color={colors.dim}>Add a company under Companies first.</AppText>}
         </View>
       </ListCard>
 
