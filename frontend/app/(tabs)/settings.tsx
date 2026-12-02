@@ -52,6 +52,9 @@ export default function Settings() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deletePhrase, setDeletePhrase] = useState("");
+  const [delStep, setDelStep] = useState<"phrase" | "backup">("phrase");
+  const [delBackedUp, setDelBackedUp] = useState(false);
+  const [delBusy, setDelBusy] = useState(false);
   const phraseOk = deletePhrase.trim().toUpperCase() === "DELETE MY ACCOUNT";
 
   const doDeleteAccount = async () => {
@@ -65,13 +68,28 @@ export default function Settings() {
       await reloadVehicles();
       show("Your account and data have been deleted", "success");
       setConfirmDelete(false);
-      setDeletePhrase("");
+      setDeletePhrase(""); setDelStep("phrase"); setDelBackedUp(false);
       router.replace("/" as any);
     } catch {
       show("Couldn't delete account — please try again", "error");
     } finally {
       setDeleting(false);
     }
+  };
+
+  const backupBeforeDelete = async () => {
+    setDelBusy(true);
+    try {
+      let st = backup;
+      if (!st?.connected) st = await connectDrive();
+      if (!st?.connected) { show("Connect Google Drive to make a backup", "info"); return; }
+      const r = await runBackupAndWait();
+      setBackup(r);
+      setDelBackedUp(true);
+      show("Backup saved to your Google Drive", "success");
+    } catch (e) {
+      show(backupErrorText(e), "error");
+    } finally { setDelBusy(false); }
   };
 
   const loadBackup = useCallback(async () => {
@@ -445,16 +463,42 @@ export default function Settings() {
             <AppText variant="caption" color={colors.dim} style={{ marginTop: 6, lineHeight: 18 }}>
               This permanently erases your profile, trips, income, expenses, vehicles and logged hours, and disconnects any backup. This can&apos;t be undone.
             </AppText>
-            <AppText variant="caption" color={colors.dim} style={{ marginTop: 12, marginBottom: 6 }}>
-              To confirm, type DELETE MY ACCOUNT below.
-            </AppText>
-            <Input testID="set-delete-phrase" value={deletePhrase} onChangeText={setDeletePhrase}
-              placeholder="DELETE MY ACCOUNT" autoCapitalize="characters" autoCorrect={false} />
-            <Pressable testID="set-delete-confirm" onPress={doDeleteAccount} disabled={deleting || !phraseOk}
-              style={{ minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 8, opacity: deleting || !phraseOk ? 0.4 : 1 }}>
-              <AppText variant="bodySemi" color={colors.loss}>{deleting ? "Deleting…" : "Delete permanently"}</AppText>
-            </Pressable>
-            <SecondaryButton testID="set-delete-cancel" label="Cancel" onPress={() => { setConfirmDelete(false); setDeletePhrase(""); }} disabled={deleting} />
+            {delStep === "phrase" ? (
+              <>
+                <AppText variant="caption" color={colors.dim} style={{ marginTop: 12, marginBottom: 6 }}>
+                  To confirm, type DELETE MY ACCOUNT below.
+                </AppText>
+                <Input testID="set-delete-phrase" value={deletePhrase} onChangeText={setDeletePhrase}
+                  placeholder="DELETE MY ACCOUNT" autoCapitalize="characters" autoCorrect={false} />
+                <Pressable testID="set-delete-continue" onPress={() => setDelStep("backup")} disabled={!phraseOk}
+                  style={{ minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 8, opacity: phraseOk ? 1 : 0.4 }}>
+                  <AppText variant="bodySemi" color={colors.loss}>Continue</AppText>
+                </Pressable>
+              </>
+            ) : delBackedUp ? (
+              <>
+                <AppText variant="bodySemi" color={colors.profit} style={{ marginTop: 12 }}>Backup saved to your Google Drive.</AppText>
+                <AppText variant="caption" color={colors.dim} style={{ marginTop: 4 }}>The backup file stays in your Drive after the account is deleted.</AppText>
+                <Pressable testID="set-delete-confirm" onPress={doDeleteAccount} disabled={deleting}
+                  style={{ minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 8, opacity: deleting ? 0.4 : 1 }}>
+                  <AppText variant="bodySemi" color={colors.loss}>{deleting ? "Deleting…" : "Delete permanently"}</AppText>
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <AppText variant="bodySemi" style={{ marginTop: 12 }}>Do you want a complete backup first?</AppText>
+                <AppText variant="caption" color={colors.dim} style={{ marginTop: 4, marginBottom: 10 }}>
+                  We'll save all your records and receipts to your Google Drive.
+                </AppText>
+                <View style={{ flexDirection: "row", gap: 12 }}>
+                  <PrimaryButton testID="set-delete-backup-yes" tone="soft" label={delBusy ? "Backing up…" : "Yes, back up"} style={{ flex: 1 }}
+                    onPress={backupBeforeDelete} disabled={delBusy} />
+                  <SecondaryButton testID="set-delete-backup-no" label="No, delete now" style={{ flex: 1 }}
+                    onPress={doDeleteAccount} disabled={delBusy || deleting} tone="danger" />
+                </View>
+              </>
+            )}
+            <SecondaryButton testID="set-delete-cancel" label="Cancel" onPress={() => { setConfirmDelete(false); setDeletePhrase(""); setDelStep("phrase"); setDelBackedUp(false); }} disabled={deleting || delBusy} />
           </Card>
         )}
       </View>
