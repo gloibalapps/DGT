@@ -246,22 +246,30 @@ export function HeroCard({ label, value, symbol = "$", valueColor, children, tes
 // White card, optional uppercase section label, 48px rows with dividers.
 const ListDividerCtx = createContext(false);
 
+let accordionSeq = 0;
+const accordionListeners = new Set<(id: number) => void>();
+
+/** Collapse every collapsible ListCard (used when a screen is left, so it reopens tidy). */
+export function closeAllListCards() { accordionListeners.forEach((fn) => fn(-1)); }
+
 export function ListCard({ label, children, style, testID, collapsible, defaultOpen = false, summary, summaryColor, hideChevron }:
   { label?: string; children: React.ReactNode; style?: any; testID?: string;
     collapsible?: boolean; defaultOpen?: boolean; summary?: string; summaryColor?: string; hideChevron?: boolean }) {
   const { colors } = useTheme();
   const items = React.Children.toArray(children).filter(Boolean);
-  const storeKey = collapsible && label ? `gigtax.listcard.open.${label}` : null;
   const [open, setOpen] = useState(collapsible ? defaultOpen : true);
+  const idRef = React.useRef(++accordionSeq);
   useEffect(() => {
-    if (!storeKey) return;
-    storage.getItem<boolean | null>(storeKey, null).then((v) => { if (typeof v === "boolean") setOpen(v); }).catch(() => {});
-  }, [storeKey]);
+    if (!collapsible) return;
+    const fn = (id: number) => { if (id !== idRef.current) setOpen(false); };
+    accordionListeners.add(fn);
+    return () => { accordionListeners.delete(fn); };
+  }, [collapsible]);
   const toggleOpen = () => {
     const next = !open;
     try { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); } catch { /* noop */ }
     setOpen(next);
-    if (storeKey) storage.setItem(storeKey, next);
+    if (next) accordionListeners.forEach((fn) => fn(idRef.current)); // one open at a time
   };
   if (collapsible) {
     return (

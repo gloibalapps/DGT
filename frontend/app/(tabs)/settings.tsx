@@ -18,7 +18,7 @@ import {
   WORK_TYPES, PLATFORMS, platformsForWorkType, US_STATES, US_NO_INCOME_TAX_STATES, COUNTRIES, WEEK_DAYS,
 } from "@/src/config";
 import {
-  Screen, ScreenHeader, Card, AppText, Spinner, Input, Field, Select, SegmentedTabs, ListCard, ListRow, Toggle,
+  Screen, ScreenHeader, Card, AppText, Spinner, Input, Field, Select, SegmentedTabs, ListCard, ListRow, Toggle, closeAllListCards,
   PrimaryButton, SecondaryButton, useToast,
 } from "@/src/ui";
 import { getAutoBackupSchedule, setAutoBackupSchedule, DEFAULT_SCHEDULE, type AutoBackupSchedule } from "@/src/backup";
@@ -173,6 +173,7 @@ export default function Settings() {
       setBizPct(rep.business_use_pct);
     } catch { /* ignore */ }
   }, []);
+  useFocusEffect(useCallback(() => () => closeAllListCards(), []));
   useFocusEffect(useCallback(() => { loadPct(); isAutotrackEnabled().then(setAutoOn); loadBackup(); }, [loadPct, version, loadBackup]));
 
   const disclosure = useLocationDisclosure();
@@ -243,7 +244,7 @@ export default function Settings() {
     <Screen header={<ScreenHeader title="" />} scroll>
       {/* Account */}
       {user ? (
-        <ListCard label="Account" collapsible defaultOpen summary={user.email}>
+        <ListCard label="Account" collapsible summary={user.email}>
           <View style={{ flexDirection: "row", alignItems: "center", minHeight: 64, paddingVertical: 12 }}>
             {user.picture ? (
               <Image source={{ uri: user.picture }} style={{ width: 40, height: 40, borderRadius: 20, marginRight: 12 }} contentFit="cover" />
@@ -266,7 +267,7 @@ export default function Settings() {
           <ListRow testID="set-signout" icon="log-out-outline" iconColor={colors.dim} label="Sign out" onPress={signOut} />
         </ListCard>
       ) : (
-        <ListCard label="Account" collapsible defaultOpen summary="Not signed in">
+        <ListCard label="Account" collapsible summary="Not signed in">
           <ListRow testID="set-signin" icon="logo-google" label={signingIn ? "Signing in…" : "Sign in with Google"}
             sub="Keep your data safe and synced across your phones" onPress={signIn} />
         </ListCard>
