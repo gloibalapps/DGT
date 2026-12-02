@@ -165,14 +165,15 @@ export function GradientCard({ children, style }: { children: React.ReactNode; s
 // ---------------------------------------------------------------- Buttons
 // One primary (solid primary colour) and one secondary (white + border).
 // `tone="danger"` on Secondary renders plain red text with no box.
-export function PrimaryButton({ label, onPress, icon, disabled, testID, style }:
-  { label: string; onPress: () => void; icon?: any; disabled?: boolean; testID?: string; style?: any; solid?: boolean }) {
-  const { colors } = useTheme();
+export function PrimaryButton({ label, onPress, icon, disabled, testID, style, tone }:
+  { label: string; onPress: () => void; icon?: any; disabled?: boolean; testID?: string; style?: any; solid?: boolean; tone?: "income" | "expense" }) {
+  const { colors, mode } = useTheme();
+  const fg = tone && mode === "dark" ? "#06121C" : colors.onAccent;
   return (
     <Pressable testID={testID} onPress={onPress} disabled={disabled}
-      style={({ pressed }) => [styles.btn, { backgroundColor: colors.accent, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, style]}>
-      {icon ? <Ionicons name={icon} size={18} color={colors.onAccent} style={{ marginRight: 8 }} /> : null}
-      <AppText variant="bodySemi" color={colors.onAccent}>{label}</AppText>
+      style={({ pressed }) => [styles.btn, { backgroundColor: tone === "income" ? colors.profit : tone === "expense" ? colors.loss : colors.accent, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, style]}>
+      {icon ? <Ionicons name={icon} size={18} color={fg} style={{ marginRight: 8 }} /> : null}
+      <AppText variant="bodySemi" color={fg}>{label}</AppText>
     </Pressable>
   );
 }

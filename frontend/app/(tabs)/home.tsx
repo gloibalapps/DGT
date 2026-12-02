@@ -212,9 +212,9 @@ export default function Money_() {
       </ListCard>
 
       <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
-        <PrimaryButton testID="ledger-add-income" label="Add income" icon="add" style={{ flex: 1 }}
+        <PrimaryButton testID="ledger-add-income" tone="income" label="Add income" icon="add" style={{ flex: 1 }}
           onPress={() => router.push({ pathname: "/entry" as any, params: { type: "income" } })} />
-        <SecondaryButton testID="expense-add" label="Add expense" icon="remove" style={{ flex: 1 }}
+        <PrimaryButton testID="expense-add" tone="expense" label="Add expense" icon="remove" style={{ flex: 1 }}
           onPress={() => router.push({ pathname: "/entry" as any, params: { type: "expense" } })} />
       </View>
 
