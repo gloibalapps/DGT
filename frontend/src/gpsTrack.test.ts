@@ -203,3 +203,13 @@ test("after the drive is armed, a stop does not add more distance", () => {
   const after = foldFixes([...fixes, ...extra]);
   assert.ok(Math.abs(after.distanceKm - moving.distanceKm) < 0.05);
 });
+
+test("pulling away after a long stop counts the road moved, not speed times the wait", () => {
+  const t0 = 1_700_000_000_000;
+  let state = applyFix(null, { ...offset(LAT, LON, 0, 0), ts: t0, accuracy: 5, speed: 12 }).state;
+  for (let i = 1; i <= 6; i++) state = applyFix(state, { ...offset(LAT, LON, i * 24, 0), ts: t0 + i * 2000, accuracy: 5, speed: 12 }).state;
+  const before = state!.distance;
+  const r = applyFix(state, { ...offset(LAT, LON, 144 + 30, 0), ts: t0 + 12_000 + 60_000, accuracy: 5, speed: 6 });
+  assert.ok(r.addedKm <= 0.04, `added ${r.addedKm}`);
+  assert.ok(state!.distance === before);
+});
