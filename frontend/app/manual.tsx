@@ -90,9 +90,9 @@ export default function Manual() {
       lines: [
         "On first launch, choose your country and state/territory — this sets your tax rules and currency.",
         "Pick your work type (taxi / rideshare, courier / delivery, or both). Only the platforms that match are shown next.",
-        "Select every platform you drive for, or type in the name of your own taxi or courier company.",
+        "Add every company you drive or deliver for — pick from the quick-add list or type any name, such as your own taxi or courier company.",
         "Say how you work with each one: through the app, or subcontracted to a company (and whether you invoice them with your ABN). Then add your vehicle details.",
-        "Picked up a new company later? Add it under Profile \u2192 Platforms and set its contract details under Profile \u2192 Contract details.",
+        "Picked up a new company later? Add it under Profile \u2192 Companies and set its contract details under Profile \u2192 Contract details.",
         "You can change any of this later in the Profile tab.",
       ],
     },

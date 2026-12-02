@@ -8,6 +8,7 @@ import { Image } from "expo-image";
 import { useTheme } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { api } from "@/src/api";
+import { CompanyPicker } from "@/src/CompanyPicker";
 import { PlatformDetailsEditor, type PlatformDetails } from "@/src/PlatformDetails";
 import { AppText, Card, PrimaryButton, SecondaryButton, Input, Field, ChipRow, useToast, DateField, ThemeToggleButton } from "@/src/ui";
 import { COUNTRIES, US_STATES, WORK_TYPES, PLATFORMS, platformsForWorkType, OWNERSHIP, FREQUENCIES, WEEK_DAYS, flagUrl } from "@/src/config";
@@ -183,44 +184,11 @@ export default function Onboarding() {
 
           {step === 2 && (
             <View>
-              <AppText variant="displaySemi" style={{ fontSize: 28, marginBottom: 4 }}>Which platforms?</AppText>
+              <AppText variant="displaySemi" style={{ fontSize: 28, marginBottom: 4 }}>Who do you work for?</AppText>
               <AppText variant="body" color={colors.dim} style={{ marginBottom: 20 }}>
-                Pick all you drive for. Speeds up logging income later.
+                Add every business you drive or deliver for — apps, taxi or courier companies. You can add more later in Profile.
               </AppText>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-                {platformsForWorkType(workType).map((p) => {
-                  const active = platforms.includes(p.name);
-                  return (
-                    <Pressable key={p.name} testID={`platform-${p.name}`} onPress={() => togglePlatform(p.name)}
-                      style={{
-                        paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12,
-                        backgroundColor: active ? colors.accent : colors.surface,
-                        borderWidth: 1, borderColor: active ? colors.accent : colors.border,
-                      }}>
-                      <AppText variant="bodyMed" color={active ? colors.bg : colors.text}>{p.name}</AppText>
-                    </Pressable>
-                  );
-                })}
-                {platforms.filter((n) => !PLATFORMS.some((x) => x.name === n)).map((n) => (
-                  <Pressable key={n} onPress={() => togglePlatform(n)}
-                    style={{ paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.accent,
-                      borderWidth: 1, borderColor: colors.accent }}>
-                    <AppText variant="bodyMed" color={colors.bg}>{n}</AppText>
-                  </Pressable>
-                ))}
-              </View>
-              <View style={{ marginTop: 20 }}>
-                <Field label="Other company" hint="Taxi or courier company not listed? Add its name. You can add more later in Profile.">
-                  <Input testID="onboarding-custom-company" value={customCompany} onChangeText={setCustomCompany}
-                    placeholder="e.g. 13cabs, Toll Couriers" autoCapitalize="words" />
-                </Field>
-                <SecondaryButton testID="onboarding-custom-company-add" label="Add company" icon="add" disabled={!customCompany.trim()}
-                  onPress={() => {
-                    const n = customCompany.trim().slice(0, 40);
-                    if (n && !platforms.some((x) => x.toLowerCase() === n.toLowerCase())) setPlatforms((c) => [...c, n]);
-                    setCustomCompany("");
-                  }} />
-              </View>
+              <CompanyPicker selected={platforms} workType={workType} onChange={setPlatforms} />
             </View>
           )}
 
