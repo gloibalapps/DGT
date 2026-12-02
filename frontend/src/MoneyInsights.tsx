@@ -56,31 +56,6 @@ export function MoneyInsights() {
           sub="Best & worst days, platforms, times & trend" onPress={() => router.push("/insights" as any)} />
       </ListCard>
 
-      {/* Performance — one row, expands inline */}
-      <ListCard label="Performance">
-        <ExpandRow testID="detail-performance" label="Real earnings per hour" value={perHr(perf.real_per_hour)}
-          open={openKey === "performance"} onPress={() => toggle("performance")} />
-        {openKey === "performance" ? <ListRow label="Gross / hour" value={perHr(perf.gross_per_hour)} /> : null}
-        {openKey === "performance" ? <ListRow label="Real / active hour" value={perHr(perf.real_active_per_hour)} /> : null}
-        {openKey === "performance" ? <ListRow label="Utilisation" value={perf.utilisation != null ? `${perf.utilisation}%` : "—"} /> : null}
-        {openKey === "performance" ? <ListRow label={`${unit} driven`} value={perf.km ? String(perf.km) : "—"} /> : null}
-        {openKey === "performance" ? <ListRow label={`Earned / ${unit}`} value={perHr(perf.per_km)} /> : null}
-        {openKey === "performance" ? <ListRow label={`Cost / ${unit}`} value={perHr(perf.cost_per_km)} /> : null}
-        {openKey === "performance" ? <ListRow label={`Profit / ${unit}`} value={perHr(perf.profit_per_km)} /> : null}
-        {openKey === "performance" && perf.by_platform
-          ? perf.by_platform.filter((p: any) => p.active_hours > 0 || p.income > 0).map((p: any) => (
-            <ListRow key={p.platform} label={p.platform}
-              sub={`${p.active_hours > 0 ? `${p.active_hours}h active` : "no active hours"} · ${symbol}${p.income} earned`}
-              value={p.per_active_hour != null ? `${symbol}${p.per_active_hour}/hr` : undefined} />
-          )) : null}
-        {openKey === "performance" && perf.hours === 0
-          ? <ListRow label="Log hours to unlock your real $/hour" sub="Use “Log hours” on the Log tab." /> : null}
-        {openKey === "performance" && data.trend_pct != null
-          ? <ListRow label={`vs last ${period === "year" ? "FY" : period}`}
-              value={`${data.trend_pct >= 0 ? "+" : "−"}${Math.abs(data.trend_pct)}%`}
-              valueColor={data.trend_pct >= 0 ? colors.profit : colors.loss} /> : null}
-      </ListCard>
-
       {/* Where your money went */}
       {data.where.length > 0 ? (
         <ListCard label="Where your money went">
