@@ -124,7 +124,7 @@ export function ScreenHeader({ title, right }:
   return (
     <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, minHeight: 52,
       flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-      <AppText variant="title" style={{ flex: 1 }} numberOfLines={1}>{title}</AppText>
+      <View style={{ flex: 1 }}>{title ? <AppText variant="title" numberOfLines={1}>{title}</AppText> : null}</View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         {right}
         <ThemeToggleButton />

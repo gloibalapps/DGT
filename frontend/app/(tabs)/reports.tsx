@@ -10,6 +10,7 @@ import { api, IncomeT, ExpenseT } from "@/src/api";
 import { CATEGORIES } from "@/src/config";
 import { isoToAU } from "@/src/date";
 import { MoneyInsights } from "@/src/MoneyInsights";
+import { DriveHistory } from "@/src/DriveHistory";
 import { RANGE_OPTIONS, rangeFor, type RangeKey } from "@/src/reportRange";
 import {
   Screen, ScreenHeader, AppText, Money, Spinner, DateField, useToast, fmtMoney,
@@ -22,6 +23,7 @@ const TABS = [
   { key: "expenses", label: "Expenses" },
   { key: "tax", label: "Tax" },
   { key: "insights", label: "Insights" },
+  { key: "drive", label: "Drive" },
 ];
 
 const CAT_LABEL: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label]));
@@ -88,8 +90,8 @@ export default function Reports() {
 
   return (
     <Screen>
-      <ScreenHeader title="Reports" />
-      {tab !== "insights" ? (<>
+      <ScreenHeader title="" />
+      {tab !== "insights" && tab !== "drive" ? (<>
       <View style={{ flexDirection: "row", gap: 12, paddingHorizontal: 20, marginBottom: 8 }}>
         <View style={{ flex: 1 }}>
           <Select testID="range-select" title="Period" value={rangeKey} onChange={(k) => setRangeKey(k as RangeKey)}
@@ -111,7 +113,7 @@ export default function Reports() {
 
       {loading || !data ? <Spinner /> : (
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-          {tab !== "insights" ? (
+          {tab === "drive" ? <DriveHistory /> : tab !== "insights" ? (
             <AppText testID="report-range" variant="caption" color={colors.dim} style={{ marginBottom: 16 }}>
               {isoToAU(data.start)} – {isoToAU(data.end)}
             </AppText>

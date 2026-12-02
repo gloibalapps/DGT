@@ -66,7 +66,7 @@ export default function Ask() {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={insets.top + 8}>
-        <ScreenHeader title="Ask" />
+        <ScreenHeader title="" />
         <ScrollView ref={scrollRef} style={{ flex: 1 }}
           contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: 8 }} showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
