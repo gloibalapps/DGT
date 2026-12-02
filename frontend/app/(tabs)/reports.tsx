@@ -14,7 +14,7 @@ import { DriveHistory } from "@/src/DriveHistory";
 import { RANGE_OPTIONS, rangeFor, type RangeKey } from "@/src/reportRange";
 import {
   Screen, ScreenHeader, AppText, Money, Spinner, DateField, useToast, fmtMoney,
-  Select, UnderlineTabs, HeroCard, ListCard, ListRow,
+  Select, UnderlineTabs, HeroCard, ListCard, ListRow, closeAllListCards,
 } from "@/src/ui";
 
 const TABS = [
@@ -61,7 +61,7 @@ export default function Reports() {
   }, [start, end, providers]);
 
   useEffect(() => { load(); }, [load]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useFocusEffect(useCallback(() => { load(); return () => closeAllListCards(); }, [load]));
 
   const sym = "$";
   const money = (n: number) => fmtMoney(n, sym);
@@ -109,7 +109,7 @@ export default function Reports() {
         </View>
       ) : null}
       </>) : null}
-      <UnderlineTabs options={TABS} value={tab} onChange={setTab} testIDPrefix="rtab" />
+      <UnderlineTabs options={TABS} value={tab} onChange={(k) => { closeAllListCards(); setTab(k); }} testIDPrefix="rtab" />
 
       {loading || !data ? <Spinner /> : (
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
@@ -148,7 +148,7 @@ export default function Reports() {
                 <ListRow testID="row-income-tax" label="Income tax (est.)" value={money(data.tax.income_tax_est)}
                   strong onPress={() => setTab("tax")} />
               </ListCard>
-              <ListCard label="Kilometers">
+              <ListCard label="Kilometers" collapsible summary={numOr(data.km.total, "km")}>
                 <ListRow label="Period" value={`${isoToAU(data.start)} – ${isoToAU(data.end)}`} />
                 <ListRow label="Total km" value={numOr(data.km.total, "km")} />
                 <ListRow label="Business km" value={numOr(data.km.business, "km")} />
@@ -202,19 +202,19 @@ export default function Reports() {
               <HeroCard label="Estimated income tax" value={data.tax.income_tax_est} symbol={sym}>
                 <AppText variant="caption" color={colors.dim}>Business use {data.tax.business_use_pct}%</AppText>
               </HeroCard>
-              <ListCard label="Taxable profit">
+              <ListCard label="Taxable profit" collapsible summary={money(data.tax.taxable_profit)}>
                 <ListRow label="Gross business income" value={money(data.tax.gross_income)} />
                 <ListRow label="Vehicle running (apportioned)" value={`– ${money(data.tax.deduction_breakdown.apportioned_running)}`} />
                 <ListRow label="Other expenses (full claim)" value={`– ${money(data.tax.deduction_breakdown.full_claim)}`} />
                 <ListRow label="Taxable profit (est.)" value={money(data.tax.taxable_profit)} valueColor={signColor(data.tax.taxable_profit)} strong />
               </ListCard>
-              <ListCard label="GST (BAS estimate)">
+              <ListCard label="GST (BAS estimate)" collapsible summary={money(data.gst.net_payable)}>
                 <ListRow label="GST-inclusive income" value={money(data.gst.inclusive_income)} />
                 <ListRow label="GST collected (1A)" value={money(data.gst.collected)} />
                 <ListRow label="GST credits (1B)" value={money(data.gst.credits)} />
                 <ListRow label="Net GST" value={money(data.gst.net_payable)} strong />
               </ListCard>
-              <ListCard label="Profitability">
+              <ListCard label="Profitability" collapsible summary={money(data.profitability.operating_profit)}>
                 <ListRow label="Operating profit" value={money(data.profitability.operating_profit)} valueColor={signColor(data.profitability.operating_profit)} />
                 <ListRow label="Net profit margin" value={data.metrics.net_profit_margin == null ? "Not enough data" : `${data.metrics.net_profit_margin}%`} />
                 <ListRow label="Net $ / hour" value={perOr(data.metrics.net_per_hour, sym)} />
