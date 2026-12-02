@@ -132,18 +132,7 @@ export default function Reports() {
                 <AppText variant="caption" color={colors.dim} style={{ fontVariant: ["tabular-nums"] }}>
                   Income {money(data.tax.gross_income)} · Deductions {money(data.tax.total_deductions)}
                 </AppText>
-                {data.expenses.recurring_gross > 0 ? (
-                  <AppText variant="caption" color={colors.dim} style={{ marginTop: 2 }}>
-                    Includes vehicle rental/lease {money(data.expenses.recurring_gross)}
-                  </AppText>
-                ) : null}
               </HeroCard>
-              <ListCard label="GST">
-                <ListRow label="GST collected" value={money(data.gst.collected)} />
-                <ListRow label="GST credits" value={money(data.gst.credits)} />
-                <ListRow label={data.gst.net_payable >= 0 ? "Net GST payable" : "Net GST refund"}
-                  value={money(Math.abs(data.gst.net_payable))} strong />
-              </ListCard>
               <ListCard>
                 <ListRow testID="row-income-tax" label="Income tax (est.)" value={money(data.tax.income_tax_est)}
                   strong onPress={() => setTab("tax")} />
@@ -169,7 +158,7 @@ export default function Reports() {
                 {data.providers.length === 0 ? <ListRow label="Not enough data for this period" /> :
                   data.providers.map((r: any) => (
                     <ListRow key={r.provider} label={r.provider} value={money(r.gross)}
-                      sub={`${r.pct_of_income}% of income · ${r.hours != null ? `${r.hours}h · ${perOr(r.per_hour, sym)}/h` : "hours not logged"}`} />
+                      sub={`${r.pct_of_income}% of income`} />
                   ))}
               </ListCard>
               <Helper c={colors} text="Base / tips / bonuses aren't recorded separately, so income is shown as a provider total." />
@@ -179,9 +168,6 @@ export default function Reports() {
           {tab === "expenses" ? (
             <>
               <HeroCard label="Total expenses" value={data.expenses.total + (data.expenses.recurring_gross || 0)} symbol={sym}>
-                <AppText variant="caption" color={colors.dim} style={{ fontVariant: ["tabular-nums"] }}>
-                  Entered {money(data.expenses.total)}{data.expenses.recurring_gross > 0 ? ` · Vehicle rental/lease ${money(data.expenses.recurring_gross)}` : ""}
-                </AppText>
               </HeroCard>
               <ListCard label="By category">
                 {Object.keys(data.expenses.by_category).length === 0 && !(data.expenses.recurring_gross > 0)
@@ -217,9 +203,6 @@ export default function Reports() {
               <ListCard label="Profitability" collapsible summary={money(data.profitability.operating_profit)}>
                 <ListRow label="Operating profit" value={money(data.profitability.operating_profit)} valueColor={signColor(data.profitability.operating_profit)} />
                 <ListRow label="Net profit margin" value={data.metrics.net_profit_margin == null ? "Not enough data" : `${data.metrics.net_profit_margin}%`} />
-                <ListRow label="Net $ / hour" value={perOr(data.metrics.net_per_hour, sym)} />
-                <ListRow label="Net $ / business km" value={perOr(data.metrics.net_per_business_km, sym)} />
-                <ListRow label="Private km" value={numOr(data.km.private, "km")} />
               </ListCard>
               <Helper c={colors} text="Estimate from records entered in the app — not a lodged return or BAS." />
             </>
