@@ -146,7 +146,12 @@ export function applyFix(state: DriveState | null, fix: GpsFix): StepResult {
   // speed*time once the point has cleared the floor. With no speed, the
   // chord itself is the distance, and the floor above keeps it long enough
   // that the noise is a small fraction of it.
-  const km = spd != null ? (spd * dtS) / 1000 : stepM / 1000;
+  // speed*time over a long gap (waiting at lights, then pulling away) badly
+  // overcounts, so the straight-line step is the distance, capped by the mean
+  // of the two speeds when they are known.
+  const prev = state.lastSpeed;
+  const capM = spd != null ? (((prev ?? spd) + spd) / 2) * dtS * 1.3 : Infinity;
+  const km = Math.min(stepM * 1.02, capM) / 1000;
   return {
     state: {
       ...state,
