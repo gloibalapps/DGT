@@ -323,7 +323,7 @@ export default function Mileage() {
         <Card style={{ marginBottom: 16, padding: 20 }}>
           <AppText variant="label" color={colors.dim}>Drive finished</AppText>
           <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 4 }}>
-            <AppText style={{ fontFamily: FONT.bold, fontSize: 40, color: colors.text, fontVariant: ["tabular-nums"] }}>{pendingTag}</AppText>
+            <AppText style={{ fontFamily: FONT.dash, fontSize: 64, lineHeight: 68, color: colors.text, fontVariant: ["tabular-nums"] }}>{pendingTag}</AppText>
             <AppText variant="bodySemi" color={colors.dim} style={{ marginLeft: 6 }}>{unit}</AppText>
           </View>
           <AppText testID="gps-drive-times" variant="caption" color={colors.dim} style={{ fontVariant: ["tabular-nums"], marginBottom: 12 }}>
@@ -347,7 +347,7 @@ export default function Mileage() {
             <AppText variant="label" color={colors.dim}>GPS tracking active</AppText>
           </View>
           <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 4 }}>
-            <AppText style={{ fontFamily: FONT.bold, fontSize: 40, color: colors.text, fontVariant: ["tabular-nums"] }}>
+            <AppText style={{ fontFamily: FONT.dash, fontSize: 64, lineHeight: 68, color: colors.text, fontVariant: ["tabular-nums"] }}>
               {dist > 0 ? (dist * cal).toFixed(1) : "0.0"}
             </AppText>
             <AppText variant="bodySemi" color={colors.dim} style={{ marginLeft: 6 }}>{unit}</AppText>

@@ -73,6 +73,8 @@ export const FONT = {
   medium: "Inter-Medium",
   semibold: "Inter-SemiBold",
   bold: "Inter-Bold",
+  /** Clean dashboard-style digits for live drive readouts. */
+  dash: "Barlow-Regular",
 };
 
 export const WEIGHT: Record<string, "400" | "500" | "600" | "700"> = {
