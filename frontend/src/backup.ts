@@ -65,12 +65,39 @@ export async function connectDrive(): Promise<BackupStatus> {
   return api.backupStatus();
 }
 
-// Auto-backup at most once every 24h, only if Drive is connected.
-// Safe to call on app open — never throws.
+// Auto-backup schedule, chosen by the user. Phones don't allow exact-time background
+// jobs, so a backup runs the first time the app is open at or after the chosen time.
+export type AutoBackupFreq = "off" | "daily" | "weekly";
+export interface AutoBackupSchedule { freq: AutoBackupFreq; hour: number }
+const SCHEDULE_KEY = "gigtax.auto_backup_schedule";
+export const DEFAULT_SCHEDULE: AutoBackupSchedule = { freq: "daily", hour: 2 };
+
+export async function getAutoBackupSchedule(): Promise<AutoBackupSchedule> {
+  try {
+    const raw = await storage.getItem<string>(SCHEDULE_KEY, "");
+    const v = raw ? (JSON.parse(raw) as AutoBackupSchedule) : DEFAULT_SCHEDULE;
+    return { freq: v?.freq ?? "daily", hour: Math.min(23, Math.max(0, Number(v?.hour ?? 2))) };
+  } catch { return DEFAULT_SCHEDULE; }
+}
+export async function setAutoBackupSchedule(v: AutoBackupSchedule): Promise<void> {
+  try { await storage.setItem(SCHEDULE_KEY, JSON.stringify(v)); } catch { /* ignore */ }
+}
+
+export function isAutoBackupDue(sched: AutoBackupSchedule, last: number, now = new Date()): boolean {
+  if (sched.freq === "off") return false;
+  const slot = new Date(now); slot.setHours(sched.hour, 0, 0, 0);
+  if (now < slot) return false; // today's time hasn't arrived yet
+  if (!last) return true;
+  const gap = sched.freq === "weekly" ? 7 * DAY_MS - 3600_000 : DAY_MS - 3600_000;
+  return last < slot.getTime() && now.getTime() - last >= gap;
+}
+
+// Runs a scheduled backup if one is due and Drive is connected. Safe on app open — never throws.
 export async function maybeAutoBackup(): Promise<void> {
   try {
+    const sched = await getAutoBackupSchedule();
     const last = await storage.getItem<number>(LAST_AUTO_KEY, 0);
-    if (last && Date.now() - last < DAY_MS) return;
+    if (!isAutoBackupDue(sched, last || 0)) return;
     const status: BackupStatus = await api.backupStatus();
     if (!status.connected) return;
     await runBackupAndWait();
