@@ -40,6 +40,10 @@ export function DriveHistory() {
 
   return (
     <>
+      <ListCard>
+        <ListRow testID="money-insights" icon="analytics-outline" label="Driving insights"
+          sub="Best & worst days, platforms, times & trend" onPress={() => router.push("/insights" as any)} />
+      </ListCard>
       <ListCard label="Vehicle report">
         <ListRow testID="mileage-export" icon="download-outline" label="Motor vehicle report"
           sub={trips.length ? undefined : "Add a trip or start a GPS drive first"} onPress={trips.length ? exportReport : undefined} />

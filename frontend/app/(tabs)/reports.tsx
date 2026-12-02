@@ -9,7 +9,6 @@ import { useTheme } from "@/src/theme";
 import { api, IncomeT, ExpenseT } from "@/src/api";
 import { CATEGORIES } from "@/src/config";
 import { isoToAU } from "@/src/date";
-import { MoneyInsights } from "@/src/MoneyInsights";
 import { DriveHistory } from "@/src/DriveHistory";
 import { RANGE_OPTIONS, rangeFor, type RangeKey } from "@/src/reportRange";
 import {
@@ -22,7 +21,6 @@ const TABS = [
   { key: "income", label: "Income" },
   { key: "expenses", label: "Expenses" },
   { key: "tax", label: "Tax" },
-  { key: "insights", label: "Insights" },
   { key: "drive", label: "Driving" },
 ];
 
@@ -91,7 +89,7 @@ export default function Reports() {
   return (
     <Screen>
       <ScreenHeader title="" />
-      {tab !== "insights" && tab !== "drive" ? (<>
+      {tab !== "drive" ? (<>
       <View style={{ flexDirection: "row", gap: 12, paddingHorizontal: 20, marginBottom: 8 }}>
         <View style={{ flex: 1 }}>
           <Select testID="range-select" title="Period" value={rangeKey} onChange={(k) => setRangeKey(k as RangeKey)}
@@ -113,11 +111,11 @@ export default function Reports() {
 
       {loading || !data ? <Spinner /> : (
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-          {tab === "drive" ? <DriveHistory /> : tab !== "insights" ? (
+          {tab === "drive" ? <DriveHistory /> : (
             <AppText testID="report-range" variant="caption" color={colors.dim} style={{ marginBottom: 16 }}>
               {isoToAU(data.start)} – {isoToAU(data.end)}
             </AppText>
-          ) : <MoneyInsights />}
+          )}
 
           {tab === "overview" ? (
             <>
@@ -133,16 +131,6 @@ export default function Reports() {
                   Income {money(data.tax.gross_income)} · Deductions {money(data.tax.total_deductions)}
                 </AppText>
               </HeroCard>
-              <ListCard>
-                <ListRow testID="row-income-tax" label="Income tax (est.)" value={money(data.tax.income_tax_est)}
-                  strong onPress={() => setTab("tax")} />
-              </ListCard>
-              <ListCard label="Kilometers" collapsible summary={numOr(data.km.total, "km")}>
-                <ListRow label="Period" value={`${isoToAU(data.start)} – ${isoToAU(data.end)}`} />
-                <ListRow label="Total km" value={numOr(data.km.total, "km")} />
-                <ListRow label="Business km" value={numOr(data.km.business, "km")} />
-                <ListRow label="Trips" value={String(data.km.trips)} />
-              </ListCard>
             </>
           ) : null}
 
@@ -173,8 +161,7 @@ export default function Reports() {
                 {Object.keys(data.expenses.by_category).length === 0 && !(data.expenses.recurring_gross > 0)
                   ? <ListRow label="Not enough data for this period" /> : null}
                 {Object.entries(data.expenses.by_category).map(([cat, v]: any) => (
-                  <ListRow key={cat} testID={`exp-cat-${cat}`} label={CAT_LABEL[cat] || cat} value={money(v)}
-                    sub={`GST ${money(data.expenses.gst_by_category[cat] || 0)}`} onPress={() => drillExpenseCat(cat)} />
+                  <ListRow key={cat} testID={`exp-cat-${cat}`} label={CAT_LABEL[cat] || cat} value={money(v)} onPress={() => drillExpenseCat(cat)} />
                 ))}
                 {data.expenses.recurring_gross > 0 ? (
                   <ListRow label="Rental / lease / finance" value={money(data.expenses.recurring_gross)} sub="Auto-calculated from your vehicles" />
@@ -199,10 +186,6 @@ export default function Reports() {
                 <ListRow label="GST collected (1A)" value={money(data.gst.collected)} />
                 <ListRow label="GST credits (1B)" value={money(data.gst.credits)} />
                 <ListRow label="Net GST" value={money(data.gst.net_payable)} strong />
-              </ListCard>
-              <ListCard label="Profitability" collapsible summary={money(data.profitability.operating_profit)}>
-                <ListRow label="Operating profit" value={money(data.profitability.operating_profit)} valueColor={signColor(data.profitability.operating_profit)} />
-                <ListRow label="Net profit margin" value={data.metrics.net_profit_margin == null ? "Not enough data" : `${data.metrics.net_profit_margin}%`} />
               </ListCard>
               <Helper c={colors} text="Estimate from records entered in the app — not a lodged return or BAS." />
             </>
