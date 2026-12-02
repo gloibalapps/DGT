@@ -21,6 +21,7 @@ import {
   Screen, ScreenHeader, Card, AppText, Spinner, Input, Field, Select, SegmentedTabs, ListCard, ListRow, Toggle,
   PrimaryButton, SecondaryButton, useToast,
 } from "@/src/ui";
+import { getAutoBackupSchedule, setAutoBackupSchedule, DEFAULT_SCHEDULE, type AutoBackupSchedule } from "@/src/backup";
 import { connectDrive, runBackupAndWait, backupErrorText, backupStaleness, type BackupStatus } from "@/src/backup";
 import { CompanyPicker } from "@/src/CompanyPicker";
 import { PlatformDetailsEditor } from "@/src/PlatformDetails";
@@ -52,6 +53,11 @@ export default function Settings() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deletePhrase, setDeletePhrase] = useState("");
+  const [sched, setSched] = useState<AutoBackupSchedule>(DEFAULT_SCHEDULE);
+  useEffect(() => { getAutoBackupSchedule().then(setSched); }, []);
+  const updateSched = (patch: Partial<AutoBackupSchedule>) => {
+    const next = { ...sched, ...patch }; setSched(next); setAutoBackupSchedule(next);
+  };
   const [delStep, setDelStep] = useState<"phrase" | "backup">("phrase");
   const [delBackedUp, setDelBackedUp] = useState(false);
   const [delBusy, setDelBusy] = useState(false);
@@ -294,6 +300,24 @@ export default function Settings() {
             <PrimaryButton testID="backup-now" label={backupBusy || backup.backup_state === "running" ? "Backing up…" : "Back up now"}
               onPress={onBackupNow} disabled={backupBusy} style={{ flex: 1 }} />
             <SecondaryButton testID="backup-restore" label="Restore" onPress={onRestore} disabled={backupBusy} style={{ flex: 1 }} />
+          </View>
+          <View style={{ paddingBottom: 8 }}>
+            <AppText variant="label" color={colors.dim} style={{ marginBottom: 6 }}>Automatic backup</AppText>
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Select testID="backup-freq" title="How often" value={sched.freq} onChange={(k) => updateSched({ freq: k as any })}
+                  options={[{ key: "daily", label: "Daily" }, { key: "weekly", label: "Weekly" }, { key: "off", label: "Off" }]} />
+              </View>
+              {sched.freq !== "off" ? (
+                <View style={{ flex: 1 }}>
+                  <Select testID="backup-hour" title="Time" value={String(sched.hour)} onChange={(k) => updateSched({ hour: Number(k) })}
+                    options={Array.from({ length: 24 }, (_, h) => ({ key: String(h), label: `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? "am" : "pm"}` }))} />
+                </View>
+              ) : null}
+            </View>
+            <AppText variant="caption" color={colors.dim} style={{ marginTop: 6 }}>
+              {sched.freq === "off" ? "Automatic backups are off. Use Back up now." : "Runs the first time you open the app at or after this time."}
+            </AppText>
           </View>
           <ListRow testID="backup-how" label="How backups work" trailingIcon={howOpen ? "chevron-up" : "chevron-down"}
             onPress={() => setHowOpen((o) => !o)}
