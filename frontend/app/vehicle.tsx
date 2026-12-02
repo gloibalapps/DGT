@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTheme } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { api, VehicleT } from "@/src/api";
+import { snapshot, restore } from "@/src/undo";
 import { FUEL_TYPES, OWNERSHIP, FREQUENCIES } from "@/src/config";
 import {
   AppText, Card, Input, Field, ChipRow, PrimaryButton,
@@ -87,9 +88,16 @@ export default function VehicleSetup() {
   const del = async () => {
     if (!editing) return;
     try {
+      const snap = await snapshot("vehicle", [params.id!]);
       await api.deleteVehicle(params.id!);
       await reloadVehicles();
-      show("Vehicle removed", "success");
+      show("Vehicle removed", "success", snap.length ? {
+        label: "Undo",
+        onPress: async () => {
+          try { await restore("vehicle", snap); await reloadVehicles(); show("Vehicle restored", "success"); }
+          catch { show("Couldn't restore", "error"); }
+        },
+      } : undefined);
       router.back();
     } catch (e: any) {
       show(/at least one/.test(e?.message || "") ? "Keep at least one vehicle" : "Couldn't remove", "error");

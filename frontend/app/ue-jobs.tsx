@@ -5,6 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { useTheme } from "@/src/theme";
 import { api, todayISO } from "@/src/api";
+import { snapshot, restore } from "@/src/undo";
 import { storage } from "@/src/utils/storage";
 import { AppText, Card, DateField, Field, IconButton, Input, ListCard, ListRow, PrimaryButton, Screen, SecondaryButton, Select, useToast } from "@/src/ui";
 import { UEJobRow, Draft, newKey, toJob, fromJob } from "@/src/UEJobRow";
@@ -177,7 +178,18 @@ export default function UEJobs() {
     }
   };
   const deleteExisting = async (d: Draft) => {
-    try { await api.ueDeleteJob(d.id!); show("Job deleted", "success"); load(); } catch { show("Couldn't delete", "error"); }
+    try {
+      const snap = await snapshot("ue", [d.id!]);
+      await api.ueDeleteJob(d.id!);
+      show("Job deleted", "success", snap.length ? {
+        label: "Undo",
+        onPress: async () => {
+          try { await restore("ue", snap); show("Job restored", "success"); load(); }
+          catch { show("Couldn't restore", "error"); }
+        },
+      } : undefined);
+      load();
+    } catch { show("Couldn't delete", "error"); }
   };
 
   const verifySelected = async () => {
@@ -201,7 +213,19 @@ export default function UEJobs() {
       return next;
     });
     if (!buckets.savedIds.length) return;
-    try { await api.ueDeleteJobs(buckets.savedIds); show("Deleted", "success"); load(); }
+    try {
+      const ids = buckets.savedIds;
+      const snap = await snapshot("ue", ids);
+      await api.ueDeleteJobs(ids);
+      show("Deleted", "success", snap.length ? {
+        label: "Undo",
+        onPress: async () => {
+          try { await restore("ue", snap); show("Restored", "success"); load(); }
+          catch { show("Couldn't restore", "error"); }
+        },
+      } : undefined);
+      load();
+    }
     catch { show("Couldn't delete", "error"); }
   };
 
