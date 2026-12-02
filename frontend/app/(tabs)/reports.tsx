@@ -148,13 +148,11 @@ export default function Reports() {
                 <ListRow testID="row-income-tax" label="Income tax (est.)" value={money(data.tax.income_tax_est)}
                   strong onPress={() => setTab("tax")} />
               </ListCard>
-              <ListCard label="Kilometres & performance">
+              <ListCard label="Kilometers">
+                <ListRow label="Period" value={`${isoToAU(data.start)} – ${isoToAU(data.end)}`} />
                 <ListRow label="Total km" value={numOr(data.km.total, "km")} />
                 <ListRow label="Business km" value={numOr(data.km.business, "km")} />
                 <ListRow label="Trips" value={String(data.km.trips)} />
-                <ListRow label="Earnings / km" value={perOr(data.metrics.earnings_per_km, sym)} />
-                <ListRow label="Cost / km" value={perOr(data.metrics.cost_per_km, sym)} />
-                <ListRow label="Earnings / hour" value={perOr(data.metrics.earnings_per_hour, sym)} />
               </ListCard>
             </>
           ) : null}
