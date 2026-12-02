@@ -15,6 +15,7 @@ export interface BackupStatus {
   last_backup_count?: number | null;
   backup_state?: "idle" | "running" | "done" | "error";
   last_error?: string | null;
+  backup_history?: { at: string; records: number }[];
 }
 
 // Start a backup on the server (it runs in the background) and wait until it

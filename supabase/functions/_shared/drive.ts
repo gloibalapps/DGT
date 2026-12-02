@@ -107,7 +107,7 @@ async function findFile(fetch: FetchFn, token: string, folderId: string, name: s
   return files.length ? String(files[0].id) : null;
 }
 
-async function upload(fetch: FetchFn, token: string, content: Uint8Array, filename: string, mime: string, parent: string, fileId?: string | null): Promise<void> {
+async function upload(fetch: FetchFn, token: string, content: Uint8Array, filename: string, mime: string, parent: string, fileId?: string | null): Promise<string> {
   const boundary = `===${crypto.randomUUID().replaceAll("-", "")}`;
   const meta: Doc = { name: filename };
   if (parent && !fileId) meta.parents = [parent];
@@ -126,7 +126,24 @@ async function upload(fetch: FetchFn, token: string, content: Uint8Array, filena
     body,
   });
   if (!r.ok) throw new HttpError(502, `Google Drive error ${r.status}`);
+  try { return String((await r.json()).id ?? ""); } catch { return ""; }
 }
+
+async function patchMeta(fetch: FetchFn, token: string, fileId: string, meta: Doc): Promise<void> {
+  const r = await fetch(`${DRIVE_API}/${fileId}`, {
+    method: "PATCH",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify(meta),
+  });
+  if (!r.ok) throw new HttpError(502, `Google Drive error ${r.status}`);
+}
+
+// Three rolling copies of the full backup: latest, previous-1, previous-2.
+const LATEST = "gigtax-data.json";
+const PREV1 = "gigtax-data-previous-1.json";
+const PREV2 = "gigtax-data-previous-2.json";
+const TEMP = "gigtax-data-new.json";
+const BACKUP_FILES = [LATEST, PREV1, PREV2];
 
 function b64(s: string): Uint8Array {
   const raw = s.includes(",") && s.trim().startsWith("data:") ? s.split(",", 2)[1] : s;
@@ -149,7 +166,30 @@ export async function backupProfile(db: Db, key: string, profileId: string, env:
   const shifts = await list("shifts");
   const ue = await list("ue_jobs", 20000);
   const payload = new TextEncoder().encode(JSON.stringify({ version: 2, exported_at: now, income, expenses, trips, vehicles, shifts, ue_jobs: ue }));
-  await upload(fetch, token, payload, "gigtax-data.json", "application/json", root, await findFile(fetch, token, root, "gigtax-data.json"));
+  const recordCount = income.length + expenses.length + trips.length + vehicles.length + shifts.length + ue.length;
+  const prevRow = await db.drive_tokens.findOne({ profile_id: profileId });
+  const history = ((prevRow?.backup_history as Doc[]) ?? []).slice(0, 3);
+  const lastAt = prevRow?.last_backup_at ? Date.parse(String(prevRow.last_backup_at)) : 0;
+  const lastCount = Number(history[0]?.records ?? 0);
+  const recent = lastAt && Date.parse(now) - lastAt < 30 * 60 * 1000;
+  // A quick second tap overwrites the latest copy in place, unless it holds less data than before.
+  const rotate = !recent || recordCount < lastCount;
+  const latestId = await findFile(fetch, token, root, LATEST);
+  let newHistory: Doc[];
+  if (rotate && latestId) {
+    // Write the new copy first, then shift: previous-2 is dropped, previous-1 -> previous-2, latest -> previous-1.
+    const tempId = await upload(fetch, token, payload, TEMP, "application/json", root, await findFile(fetch, token, root, TEMP));
+    const p2 = await findFile(fetch, token, root, PREV2);
+    if (p2) await patchMeta(fetch, token, p2, { trashed: true });
+    const p1 = await findFile(fetch, token, root, PREV1);
+    if (p1) await patchMeta(fetch, token, p1, { name: PREV2 });
+    await patchMeta(fetch, token, latestId, { name: PREV1 });
+    await patchMeta(fetch, token, tempId, { name: LATEST });
+    newHistory = [{ at: now, records: recordCount }, ...history].slice(0, 3);
+  } else {
+    await upload(fetch, token, payload, LATEST, "application/json", root, latestId);
+    newHistory = [{ at: now, records: recordCount }, ...history.slice(1)].slice(0, 3);
+  }
   await upload(fetch, token, backupCsv(income, expenses, trips), "gigtax-data.csv", "text/csv", root, await findFile(fetch, token, root, "gigtax-data.csv"));
   const row = await db.drive_tokens.findOne({ profile_id: profileId });
   const done = new Set<string>((row?.uploaded_receipts as string[]) ?? []);
@@ -168,14 +208,16 @@ export async function backupProfile(db: Db, key: string, profileId: string, env:
   }
   if (uploaded.length) await db.drive_tokens.updateOne({ profile_id: profileId }, { $addToSet: { uploaded_receipts: { $each: uploaded } } });
   const receipts = [...done].filter((id) => expenses.some((e) => String(e.id) === id)).length + uploaded.length;
-  await db.drive_tokens.updateOne({ profile_id: profileId }, { $set: { last_backup_at: now, last_backup_count: receipts, backup_state: "done", last_error: null } });
+  await db.drive_tokens.updateOne({ profile_id: profileId }, { $set: { last_backup_at: now, last_backup_count: receipts, backup_state: "done", last_error: null, backup_history: newHistory } });
   return { backed_up_at: now, receipts, records: income.length + expenses.length + trips.length };
 }
 
-export async function restoreProfile(db: Db, key: string, profileId: string, env: Record<string, string | undefined>, fetch: FetchFn): Promise<Doc> {
+export async function restoreProfile(db: Db, key: string, profileId: string, env: Record<string, string | undefined>, fetch: FetchFn, version = 0): Promise<Doc> {
   const token = await accessToken(db, key, profileId, env, fetch);
   const root = await folder(fetch, token, "GigTax Backups");
-  const fid = await findFile(fetch, token, root, "gigtax-data.json");
+  const v = Math.min(2, Math.max(0, Math.trunc(version) || 0));
+  let fid = await findFile(fetch, token, root, BACKUP_FILES[v]);
+  if (!fid && v === 0) fid = await findFile(fetch, token, root, PREV1);
   if (!fid) throw new HttpError(404, "No restorable backup found in Drive. Back up on your old device first.");
   const r = await fetch(`${DRIVE_API}/${fid}?alt=media`, { headers: { authorization: `Bearer ${token}` } });
   if (!r.ok) throw new HttpError(502, `Google Drive error ${r.status}`);

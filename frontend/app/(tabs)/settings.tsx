@@ -127,10 +127,10 @@ export default function Settings() {
     finally { setBackupBusy(false); }
   };
 
-  const doRestore = async () => {
+  const doRestore = async (version = 0) => {
     setBackupBusy(true);
     try {
-      const r = await api.restoreBackup();
+      const r = await api.restoreBackup(version);
       const t = r?.total ?? 0;
       show(t ? `Restored ${t} record${t === 1 ? "" : "s"} from Drive` : "Nothing to restore yet", "success");
       await reloadVehicles?.();
@@ -142,13 +142,15 @@ export default function Settings() {
   };
 
   const onRestore = () => {
+    const hist = backup?.backup_history ?? [];
+    const when = (i: number) => hist[i]?.at ? new Date(hist[i].at).toLocaleString() : (i === 0 ? "latest" : "older");
+    // Android shows at most 3 buttons: offer the saved copies; tap outside to cancel.
+    const choices = [0, 1, 2].filter((i) => i === 0 || hist[i]);
     Alert.alert(
       "Restore from Drive",
-      "Pull your latest Google Drive backup (income, expenses, trips, vehicles & receipts) onto this device. Matching records are updated — nothing is duplicated.",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Restore", onPress: doRestore },
-      ],
+      "GigTax keeps your 3 most recent backups. Choose one to restore. Matching records are updated — nothing is duplicated.",
+      choices.map((i) => ({ text: i === 0 ? `Latest (${when(0)})` : `${i === 1 ? "Previous" : "Two back"} (${when(i)})`, onPress: () => doRestore(i) })),
+      { cancelable: true },
     );
   };
 
@@ -295,7 +297,7 @@ export default function Settings() {
           </View>
           <ListRow testID="backup-how" label="How backups work" trailingIcon={howOpen ? "chevron-up" : "chevron-down"}
             onPress={() => setHowOpen((o) => !o)}
-            sub={howOpen ? "Receipts, a CSV and a full backup of your income, expenses & trips go to a “GigTax Backups” folder in your Drive — automatically once a day. On a new phone, connect the same Google account and tap Restore." : undefined} />
+            sub={howOpen ? "Receipts, a CSV and a full backup of your income, expenses & trips go to a “GigTax Backups” folder in your Drive — automatically once a day. The last 3 backups are kept, so an accidental backup never overwrites your only copy. On a new phone, connect the same Google account and tap Restore." : undefined} />
           <Pressable testID="backup-disconnect" onPress={onDisconnectDrive} disabled={backupBusy}
             style={{ minHeight: 48, justifyContent: "center", borderTopWidth: 1, borderTopColor: colors.divider }}>
             <AppText variant="body" color={colors.loss}>Disconnect Google Drive</AppText>
