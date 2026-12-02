@@ -246,9 +246,9 @@ export function HeroCard({ label, value, symbol = "$", valueColor, children, tes
 // White card, optional uppercase section label, 48px rows with dividers.
 const ListDividerCtx = createContext(false);
 
-export function ListCard({ label, children, style, testID, collapsible, defaultOpen = false, summary, summaryColor }:
+export function ListCard({ label, children, style, testID, collapsible, defaultOpen = false, summary, summaryColor, hideChevron }:
   { label?: string; children: React.ReactNode; style?: any; testID?: string;
-    collapsible?: boolean; defaultOpen?: boolean; summary?: string; summaryColor?: string }) {
+    collapsible?: boolean; defaultOpen?: boolean; summary?: string; summaryColor?: string; hideChevron?: boolean }) {
   const { colors } = useTheme();
   const items = React.Children.toArray(children).filter(Boolean);
   const storeKey = collapsible && label ? `gigtax.listcard.open.${label}` : null;
@@ -274,7 +274,7 @@ export function ListCard({ label, children, style, testID, collapsible, defaultO
             {!open && summary ? (
               <AppText variant="caption" color={summaryColor || colors.dim} numberOfLines={1} style={{ maxWidth: "55%", marginRight: 8 }}>{summary}</AppText>
             ) : null}
-            <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={colors.dim} />
+            {hideChevron ? null : <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={colors.dim} />}
           </Pressable>
           {open ? <View style={{ height: 1, backgroundColor: colors.divider }} /> : null}
           {open ? items.map((c, i) => (

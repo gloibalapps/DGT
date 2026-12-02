@@ -302,7 +302,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Work type */}
-      <ListCard label="Work type" collapsible summary={workOptions.find((o) => o.key === profile.work_type)?.label ?? ""}>
+      <ListCard label="Work type" collapsible hideChevron summary={workOptions.find((o) => o.key === profile.work_type)?.label ?? ""}>
         {WORK_TYPES.map((w, i) => (
           <ListRow key={w.key} testID={`set-worktype-${w.key}`} icon={w.icon as any} label={workOptions[i].label}
             right={profile.work_type === w.key ? <Ionicons name="checkmark-circle" size={22} color={colors.accent} /> : undefined}
