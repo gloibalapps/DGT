@@ -300,19 +300,19 @@ export default function UEJobs() {
         {totals.jobs} job{totals.jobs === 1 ? "" : "s"} · A${totals.earnings.toFixed(2)} · {fmtDur(totals.engagedSec)}
       </AppText>
       <AppText variant="caption" color={colors.dim} style={{ marginBottom: 12 }}>
-        Engaged time counts overlapping jobs once. Estimate only — Uber’s calculation is final.
+        Engaged time counts overlapping jobs once. Estimate only — the platform’s calculation is final.
       </AppText>
 
       {scannedNote ? (
         <AppText variant="caption" color={colors.dim} style={{ marginBottom: 12 }}>
-          Amounts on Uber’s list can include a tip. Enter a tip on the row to leave it out of the guarantee, or open the trip in Uber. Nothing is saved until you tap Save.
+          Amounts on Uber’s list can include a tip. Enter a tip on the row to leave it out of the Minimum Pay Check, or open the trip in Uber. Nothing is saved until you tap Save.
         </AppText>
       ) : null}
 
       <Field label="Date for new jobs" hint="Stays set until you change it.">
         <DateField testID="ue-new-date" value={newDate} onChange={changeNewDate} maxToday />
       </Field>
-      <Field label="Food app for new jobs" hint="Only Uber Eats jobs count toward the Uber Eats guarantee.">
+      <Field label="Food app for new jobs" hint="Only Uber Eats jobs count toward the Minimum Pay Check for now.">
         <Select testID="ue-new-platform" title="Food app" value={newPlat} onChange={changeNewPlat}
           options={FOOD_PLATFORMS.map((p) => ({ key: p, label: p }))} />
       </Field>

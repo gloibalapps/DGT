@@ -8,7 +8,10 @@ import { api } from "@/src/api";
 import { AppText, Card, HeroCard, IconButton, ListCard, ListRow, PrimaryButton, Screen, SecondaryButton, Select, Spinner, UnderlineTabs, fmtMoney, useToast } from "@/src/ui";
 import { auDate, fmtDur, inWeek, UEJob } from "@/src/ueParse";
 import { captureGuaranteePhoto } from "@/src/ueScan";
+import { useStore } from "@/src/store";
 import { ueScanStash } from "@/src/ueScanStash";
+import { payCheckOn } from "@/src/ueParse";
+import { payRulesFor, PAY_FEATURE } from "@/src/payRules";
 
 const A = (n: number) => fmtMoney(n, "A$");
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -17,6 +20,8 @@ export default function Guarantee() {
   const { colors } = useTheme();
   const router = useRouter();
   const { show } = useToast();
+  const { profile } = useStore();
+  const supported = payCheckOn(profile) || ((profile?.country || "AU") === "AU" && profile?.work_type !== "passengers");
   const [cycle, setCycle] = useState<string | undefined>(undefined);
   const [data, setData] = useState<any>(null);
   const [week, setWeek] = useState<number | null>(null);
@@ -24,8 +29,9 @@ export default function Guarantee() {
   const [scanning, setScanning] = useState(false);
 
   const load = useCallback(async (c?: string) => {
-    try { setData(await api.ueGuarantee(c)); } catch { show("Couldn't load the guarantee", "error"); }
-  }, [show]);
+    if (!supported) return;
+    try { setData(await api.ueGuarantee(c)); } catch { show("Couldn't load the Minimum Pay Check", "error"); }
+  }, [show, supported]);
   useFocusEffect(useCallback(() => { load(cycle); }, [load, cycle]));
 
   const exportXlsx = async () => {
@@ -47,6 +53,29 @@ export default function Guarantee() {
     router.push({ pathname: "/ue-jobs" as any, params: { week: data.weeks[week].start } });
   };
 
+  if (!supported) {
+    const rules = payRulesFor(profile);
+    return (
+      <Screen scroll header={(
+        <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8 }}>
+          <IconButton testID="g-back" icon="chevron-back" onPress={() => router.back()} />
+          <AppText variant="title" style={{ flex: 1 }} numberOfLines={1}>{PAY_FEATURE}</AppText>
+        </View>
+      )}>
+        {rules.length ? rules.map((r) => (
+          <Card key={r.id} testID={`pay-rule-${r.id}`} style={{ marginBottom: 12 }}>
+            <AppText variant="bodySemi">{r.name}</AppText>
+            <AppText variant="body" style={{ marginTop: 6 }}>{r.summary}</AppText>
+            {r.lines.map((l, i) => <AppText key={i} variant="caption" color={colors.dim} style={{ marginTop: 6 }}>• {l}</AppText>)}
+            {r.verify ? <AppText variant="caption" color={colors.warm} style={{ marginTop: 8 }}>Figures are reported and may have changed; confirm with your platform or local labour office.</AppText> : null}
+          </Card>
+        )) : (
+          <AppText variant="body" color={colors.dim}>No minimum-pay rule is known for where you drive.</AppText>
+        )}
+        <AppText variant="caption" color={colors.dim}>The app only runs the automatic check where a rule is published in a form it can calculate. Guide only, not legal advice.</AppText>
+      </Screen>
+    );
+  }
   if (!data) return <Screen><Spinner /></Screen>;
   const t = data.total;
   const owed = t.top_up > 0;
@@ -55,7 +84,7 @@ export default function Guarantee() {
   const header = (
     <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: 8, paddingBottom: 8 }}>
       <IconButton testID="g-back" icon="chevron-back" onPress={() => (week != null ? setWeek(null) : router.back())} />
-      <AppText variant="title" style={{ flex: 1 }} numberOfLines={1}>{week != null ? `Week ${week + 1}` : "Guarantee"}</AppText>
+      <AppText variant="title" style={{ flex: 1 }} numberOfLines={1}>{week != null ? `Week ${week + 1}` : PAY_FEATURE}</AppText>
       <IconButton testID="g-add" icon="add" onPress={() => router.push("/ue-jobs" as any)} />
     </View>
   );
@@ -108,13 +137,13 @@ export default function Guarantee() {
         onChange={(k) => { setCycle(k); load(k); }}
         options={data.cycles.map((c: any, i: number) => ({ key: c.start, label: `${auDate(c.start)} – ${auDate(c.end)}${i === 0 ? " (current)" : ""}` }))} />
 
-      <HeroCard testID="g-status" label={owed ? "Uber owes you" : "Guarantee met"} value={owed ? t.top_up : t.earnings}
+      <HeroCard testID="g-status" label={owed ? "Top-up owed" : "Minimum met"} value={owed ? t.top_up : t.earnings}
         symbol="A$" valueColor={owed ? colors.loss : colors.profit}>
         <AppText variant="caption" color={owed ? colors.loss : colors.profit}>
-          {owed ? `Uber owes A$${t.top_up.toFixed(2)} top-up this cycle` : "Your earnings are at or above the guarantee"}
+          {owed ? `Your platform owes A$${t.top_up.toFixed(2)} top-up this cycle` : "Your earnings are at or above the minimum"}
         </AppText>
         <AppText variant="caption" color={colors.dim} style={{ marginTop: 6 }}>
-          Estimate only. Uber’s calculation is final. Tips are not included. A job accepted before 4:00 am Monday counts in the previous period.
+          Estimate only. The platform’s calculation is final. Tips are not included. A job accepted before 4:00 am Monday counts in the previous period.
           {data.rates_vary ? " Rates change during this cycle; each job uses the rate for its date." : ""}
           {data.rate_note ? " The 2027 rates are reported and still to be confirmed." : ""}
         </AppText>
@@ -134,7 +163,7 @@ export default function Guarantee() {
         <ListRow label="Earnings (incl. promotions)" value={A(t.earnings)} />
         <ListRow label="Engaged time" value={fmtDur(t.engaged_sec)} />
         <ListRow label="Effective rate" value={t.effective_rate == null ? "—" : `${A(t.effective_rate)}/hr`} valueColor={rateColor(t.effective_rate)} />
-        <ListRow label={`Guaranteed (${A(data.rate)}/hr · ${data.vehicle_type})`} value={A(t.guaranteed)} strong />
+        <ListRow label={`Minimum (${A(data.rate)}/hr · ${data.vehicle_type})`} value={A(t.guaranteed)} strong />
       </ListCard>
 
       <AppText variant="section" style={{ marginBottom: 8, marginLeft: 4 }}>Weeks</AppText>
@@ -154,7 +183,7 @@ export default function Guarantee() {
           </Card>
         </Pressable>
       ))}
-      <PrimaryButton testID="g-export" label="Export spreadsheet for Uber support" icon="download-outline" onPress={exportXlsx}
+      <PrimaryButton testID="g-export" label="Export spreadsheet for platform support" icon="download-outline" onPress={exportXlsx}
         style={{ marginTop: 4, marginBottom: 32 }} />
     </Screen>
   );

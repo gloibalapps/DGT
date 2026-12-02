@@ -26,6 +26,7 @@ import { connectDrive, runBackupAndWait, backupErrorText, backupStaleness, type 
 import { CompanyPicker } from "@/src/CompanyPicker";
 import { PlatformDetailsEditor } from "@/src/PlatformDetails";
 import { ueEnabled } from "@/src/ueParse";
+import { payCheckSupported, PAY_FEATURE } from "@/src/payRules";
 import { isoToAU } from "@/src/date";
 
 export default function Settings() {
@@ -377,20 +378,26 @@ export default function Settings() {
         </View>
       </ListCard>
 
-      {/* Uber Eats guarantee */}
-      <ListCard label="Delivery jobs" collapsible summary={ueEnabled(profile) ? "On" : "Off"}>
-        <ListRow label="Log food delivery jobs" sub="Enter each job (Uber Eats, DoorDash, Menulog…). Uber Eats jobs also check the engaged-time guarantee."
-          right={<Toggle testID="ue-toggle" value={ueEnabled(profile)}
-            onChange={() => updateProfile({ ue_guarantee_enabled: !ueEnabled(profile) } as any)} />} />
-        {ueEnabled(profile) ? (
-          <View style={{ paddingVertical: 12 }}>
-            <Field label="Guarantee vehicle" hint="Until 31 Dec 2026: car A$32.00, motorbike A$31.50, bicycle or e-bike A$31.30 per engaged hour. Reported 2027 rates are A$0.50 higher and still to be confirmed.">
-              <Select testID="ue-vehicle" title="Guarantee vehicle" value={(profile as any).ue_vehicle_type || "car"}
-                options={[{ key: "car", label: "Car" }, { key: "motorbike", label: "Motorbike" }, { key: "bicycle", label: "Bicycle" }]}
-                onChange={(k) => updateProfile({ ue_vehicle_type: k } as any)} />
-            </Field>
-          </View>
-        ) : null}
+      {/* Minimum Pay Check */}
+      <ListCard label={PAY_FEATURE} collapsible summary={payCheckSupported(profile) ? (ueEnabled(profile) ? "On" : "Off") : "Info"}>
+        {payCheckSupported(profile) ? (
+          <>
+            <ListRow label="Log delivery jobs" sub="Enter each job (Uber Eats, DoorDash, Menulog…) to check your engaged-time earnings against the legal minimum."
+              right={<Toggle testID="ue-toggle" value={ueEnabled(profile)}
+                onChange={() => updateProfile({ ue_guarantee_enabled: !ueEnabled(profile) } as any)} />} />
+            {ueEnabled(profile) ? (
+              <View style={{ paddingVertical: 12 }}>
+                <Field label="Vehicle" hint="Until 31 Dec 2026: car A$32.00, motorbike A$31.50, bicycle or e-bike A$31.30 per engaged hour. Reported 2027 rates are A$0.50 higher and still to be confirmed.">
+                  <Select testID="ue-vehicle" title="Vehicle" value={(profile as any).ue_vehicle_type || "car"}
+                    options={[{ key: "car", label: "Car" }, { key: "motorbike", label: "Motorbike" }, { key: "bicycle", label: "Bicycle" }]}
+                    onChange={(k) => updateProfile({ ue_vehicle_type: k } as any)} />
+                </Field>
+              </View>
+            ) : null}
+          </>
+        ) : (
+          <ListRow label="No automatic check for your area" sub="See the rules that apply where you drive." onPress={() => router.push("/guarantee" as any)} />
+        )}
       </ListCard>
 
       {/* Tracking */}
