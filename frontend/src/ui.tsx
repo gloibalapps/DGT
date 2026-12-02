@@ -166,14 +166,24 @@ export function GradientCard({ children, style }: { children: React.ReactNode; s
 // One primary (solid primary colour) and one secondary (white + border).
 // `tone="danger"` on Secondary renders plain red text with no box.
 export function PrimaryButton({ label, onPress, icon, disabled, testID, style, tone }:
-  { label: string; onPress: () => void; icon?: any; disabled?: boolean; testID?: string; style?: any; solid?: boolean; tone?: "income" | "expense" }) {
-  const { colors, mode } = useTheme();
-  const fg = tone && mode === "dark" ? "#06121C" : colors.onAccent;
+  { label: string; onPress: () => void; icon?: any; disabled?: boolean; testID?: string; style?: any; solid?: boolean; tone?: "income" | "expense" | "soft" }) {
+  const { colors } = useTheme();
+  // Tinted (pastel) variants: soft fill + coloured border and text, so they don't shout.
+  const tint = tone === "income" ? colors.profit : tone === "expense" ? colors.loss : tone === "soft" ? colors.accent : null;
+  const hexA = (hex: string, a: number) => {
+    const h = hex.replace("#", "");
+    const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  };
+  const fg = tint || colors.onAccent;
   return (
     <Pressable testID={testID} onPress={onPress} disabled={disabled}
-      style={({ pressed }) => [styles.btn, { backgroundColor: tone === "income" ? colors.profit : tone === "expense" ? colors.loss : colors.accent, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, style]}>
+      style={({ pressed }) => [styles.btn, tint
+        ? { backgroundColor: hexA(tint, 0.14), borderWidth: 1, borderColor: hexA(tint, 0.45) }
+        : { backgroundColor: colors.accent },
+        { opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }, style]}>
       {icon ? <Ionicons name={icon} size={18} color={fg} style={{ marginRight: 8 }} /> : null}
-      <AppText variant="bodySemi" color={fg}>{label}</AppText>
+      <AppText variant="bodySemi" color={fg} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</AppText>
     </Pressable>
   );
 }
