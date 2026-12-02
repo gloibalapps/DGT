@@ -69,7 +69,7 @@ export function Money({ value, symbol = "$", size = 30, color, signed = false, s
       adjustsFontSizeToFit={adjustsFontSizeToFit}
       minimumFontScale={minimumFontScale}
       style={[{
-        fontFamily: FONT.display, fontSize: size, color: c,
+        fontFamily: size >= 28 ? FONT.dash : FONT.display, fontSize: size >= 28 ? Math.round(size * 1.2) : size, color: c,
         fontVariant: ["tabular-nums"], letterSpacing: size >= 28 ? -0.5 : 0,
       }, style]}>
       {txt}
@@ -230,7 +230,7 @@ export function HeroCard({ label, value, symbol = "$", valueColor, children, tes
       <AppText variant="label" color={colors.dim}>{label}</AppText>
       <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 4 }}>
         {display != null ? (
-          <Text style={{ fontFamily: FONT.display, fontSize: 40, color: valueColor || colors.text, fontVariant: ["tabular-nums"], letterSpacing: -0.5 }}
+          <Text style={{ fontFamily: FONT.dash, fontSize: 48, color: valueColor || colors.text, fontVariant: ["tabular-nums"], letterSpacing: -0.5 }}
             numberOfLines={1}>{display}</Text>
         ) : (
           <Money value={value} symbol={symbol} size={40} color={valueColor} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} />

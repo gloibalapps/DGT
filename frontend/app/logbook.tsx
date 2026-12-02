@@ -56,7 +56,7 @@ export default function Logbook() {
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
           <Card style={{ marginBottom: 14, alignItems: "center" }}>
             <AppText variant="label" color={colors.dim}>{isUS ? "BUSINESS USE (TAX YEAR)" : "12-WEEK BUSINESS USE"}</AppText>
-            <AppText style={{ fontFamily: FONT.display, fontSize: 60, color: colors.accent, fontVariant: ["tabular-nums"] }}>
+            <AppText style={{ fontFamily: FONT.dash, fontSize: 68, color: colors.accent, fontVariant: ["tabular-nums"] }}>
               {lb.business_pct}%
             </AppText>
             <AppText variant="caption" color={colors.dim}>{lb.period_label}</AppText>

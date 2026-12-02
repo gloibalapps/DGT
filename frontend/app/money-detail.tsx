@@ -95,7 +95,7 @@ export default function MoneyDetail() {
           </Card>
           {mn.keep_rate != null ? (
             <Card style={{ marginBottom: 14, alignItems: "center" }}>
-              <AppText style={{ fontFamily: FONT.display, fontSize: 54, color: colors.profit }}>{mn.keep_rate}%</AppText>
+              <AppText style={{ fontFamily: FONT.dash, fontSize: 64, color: colors.profit }}>{mn.keep_rate}%</AppText>
               <AppText variant="bodySemi">Keep rate</AppText>
               <AppText variant="caption" color={colors.dim} style={{ textAlign: "center", marginTop: 4, lineHeight: 16 }}>
                 You keep about {symbol}{Math.round(mn.keep_rate)} of every {symbol}100 you earn, after work costs and estimated tax.
