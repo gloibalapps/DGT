@@ -16,8 +16,8 @@ const SECTIONS: LegalSection[] = [
       "• Profile and tax settings: driver/legal or business name, region, gig platforms and company names you add, how you work with each (through an app or subcontracted, and a yes/no flag that you invoice with an ABN), tax settings including a yes/no flag that you have a tax ID on file. We do not ask for or store your TFN or ABN number. Please do not enter your TFN anywhere in the app (including receipts, notes or the Ask assistant).",
       "• Vehicle: registration, make/model, purchase price, finance details, odometer readings.",
       "• Trips: date, distance, start/end times and labels you type. Distance is calculated on your device; raw GPS coordinates are not uploaded to our servers.",
-      "• Financial records: income, expenses, GST figures, shifts, Uber Eats jobs and receipt photos (stored on our servers).",
-      "• Ask questions and voice input: questions you type in Ask, and Uber Eats jobs you dictate. Dictation uses your device's speech service (Google speech services on Android, Apple speech recognition on iOS); we keep only the resulting text.",
+      "• Financial records: income, expenses, GST figures, shifts, delivery jobs and receipt photos (stored on our servers).",
+      "• Ask questions and voice input: questions you type in Ask, and delivery jobs you dictate. Dictation uses your device's speech service (Google speech services on Android, Apple speech recognition on iOS); we keep only the resulting text.",
       "• Subscription status (via Apple, Google Play and RevenueCat). We never receive card details. We do not collect bank account data and we do not use analytics or advertising SDKs.",
       "• Trial record: to stop repeat free trials, we keep a one-way hash (SHA-256) of your sign-in email or Apple ID. It cannot be turned back into your email and is kept after account deletion (see section 9)."
     ]
@@ -27,7 +27,7 @@ const SECTIONS: LegalSection[] = [
     "body": [
       "• Location, including background location: optional. Before asking for it, the app shows a notice explaining that Drivers Gig Tax collects location data to detect drives automatically and to record your mileage logbook, even when the app is closed or not in use. If you turn on \"Detect drives automatically\" or start a drive, the app uses location in the background (with an ongoing notification on Android) until you turn it off in the app or in your device settings. Location is processed on your phone only to calculate distance; we store trip distance and times, not your GPS route. It is never used for advertising and never sold. If you decline, you can still log trips manually or track a drive with the app open.",
       "• Camera and photos: optional, to capture or choose receipts. On Android the app uses the system photo picker and does not request access to your whole photo library.",
-      "• Microphone and speech recognition: optional, used only while you tap voice input to speak your Uber Eats jobs. Audio is processed by your device's speech service and we receive only the text. The app does not record audio for any other purpose."
+      "• Microphone and speech recognition: optional, used only while you tap voice input to speak your delivery jobs. Audio is processed by your device's speech service and we receive only the text. The app does not record audio for any other purpose."
     ]
   },
   {
@@ -80,7 +80,7 @@ const SECTIONS: LegalSection[] = [
       "You can delete your account in two ways:",
       "• In the app: Profile › Delete account › Delete permanently. Deletion is immediate.",
       "• Without the app: email support@driversgigtax.app from your sign-in email (or follow https://driversgigtax.app/delete-account). We complete email and web requests within 30 days.",
-      "Deletion removes your profile, vehicles, trips, income, expenses and receipt images, shifts, Uber Eats jobs, login sessions, Google Drive connection tokens (we also revoke Drive access) and your user record. It does not delete: the hashed trial record described in section 1; backups in your own Google Drive (delete those yourself); your subscription (cancel through Apple or Google); records Apple, Google and RevenueCat keep under their own policies; or website waitlist sign-ups (ask us and we will remove them). Database backups at our host roll off on the provider's schedule. [TO CONFIRM: Supabase backup retention period for our plan.]"
+      "Deletion removes your profile, vehicles, trips, income, expenses and receipt images, shifts, delivery jobs, login sessions, Google Drive connection tokens (we also revoke Drive access) and your user record. It does not delete: the hashed trial record described in section 1; backups in your own Google Drive (delete those yourself); your subscription (cancel through Apple or Google); records Apple, Google and RevenueCat keep under their own policies; or website waitlist sign-ups (ask us and we will remove them). Database backups at our host roll off on the provider's schedule. [TO CONFIRM: Supabase backup retention period for our plan.]"
     ]
   },
   {

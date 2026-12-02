@@ -8,7 +8,8 @@ import { useStore } from "@/src/store";
 import { api } from "@/src/api";
 import { snapshot, restore } from "@/src/undo";
 import { backupStaleness, type BackupStatus } from "@/src/backup";
-import { ueEnabled } from "@/src/ueParse";
+import { payCheckOn } from "@/src/ueParse";
+import { PAY_FEATURE } from "@/src/payRules";
 import { storage } from "@/src/utils/storage";
 import { displayDateShort } from "@/src/date";
 import { CATEGORIES, TAX_TREATMENTS } from "@/src/config";
@@ -81,7 +82,7 @@ export default function Money_() {
 
   // Backup reminder (same rule as Profile): Drive connected, last backup > 3 days.
   const [backupNudge, setBackupNudge] = useState<{ stale: boolean; days: number | null }>({ stale: false, days: null });
-  const ueOn = ueEnabled(profile);
+  const ueOn = payCheckOn(profile);
   const [ueMismatch, setUeMismatch] = useState<{ date: string; platform: string; jobs_total: number; income_logged: number }[]>([]);
   useFocusEffect(useCallback(() => {
     api.backupStatus().then((st: BackupStatus) => setBackupNudge(backupStaleness(st))).catch(() => {});
@@ -232,8 +233,8 @@ export default function Money_() {
         onPress={() => router.push({ pathname: "/entry" as any, params: { type: "shift" } })} />
       {ueOn ? (
         <ListCard>
-          <ListRow testID="money-ue-jobs" icon="fast-food-outline" label="Delivery guarantee"
-            sub="Log each food delivery job · Uber Eats guarantee" onPress={() => router.push("/ue-jobs" as any)} />
+          <ListRow testID="money-ue-jobs" icon="fast-food-outline" label="Delivery jobs"
+            sub={`Log each delivery job · feeds your ${PAY_FEATURE}`} onPress={() => router.push("/ue-jobs" as any)} />
         </ListCard>
       ) : null}
 

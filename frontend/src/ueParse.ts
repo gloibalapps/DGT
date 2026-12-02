@@ -94,6 +94,8 @@ export const auDate = (iso: string) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5
 /** Module is on if the driver switched it on — or, until they choose, if they drive for a food app. */
 export const ueEnabled = (p: any): boolean =>
   p?.ue_guarantee_enabled ?? (p?.platforms || []).some((x: string) => FOOD_PLATFORMS.includes(x));
+/** Job logging + engaged-time check run only where a calculable minimum-pay rule exists (Australian food delivery). */
+export const payCheckOn = (p: any): boolean => (p?.country || "AU") === "AU" && p?.work_type !== "passengers" && ueEnabled(p);
 
 export function missingFields(j: UEJob): string[] {
   const miss: string[] = [];

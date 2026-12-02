@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, ScrollView, Pressable, Modal } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useStore } from "@/src/store";
-import { ueEnabled } from "@/src/ueParse";
+import { payCheckOn } from "@/src/ueParse";
+import { payRuleApplies, PAY_FEATURE } from "@/src/payRules";
 
 import { useTheme } from "@/src/theme";
 import { api, IncomeT, ExpenseT } from "@/src/api";
@@ -118,10 +119,10 @@ export default function Reports() {
 
           {tab === "overview" ? (
             <>
-              {ueEnabled(profile) ? (
+              {payCheckOn(profile) || payRuleApplies(profile) ? (
                 <ListCard>
-                  <ListRow testID="reports-ue-guarantee" icon="fast-food-outline" label="Uber Eats Guarantee"
-                    sub="Engaged-time cycle, top-up owed & export" onPress={() => router.push("/guarantee" as any)} />
+                  <ListRow testID="reports-ue-guarantee" icon="shield-checkmark-outline" label={PAY_FEATURE}
+                    sub={payCheckOn(profile) ? "Engaged-time check, top-up owed & export" : "Minimum pay rules where you drive"} onPress={() => router.push("/guarantee" as any)} />
                 </ListCard>
               ) : null}
               <HeroCard testID="hero-net-profit" label="Net profit (est.)" value={data.tax.taxable_profit} symbol={sym}
