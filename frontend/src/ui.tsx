@@ -342,27 +342,32 @@ export function Toggle({ value, onChange, testID, disabled }:
 export function UnderlineTabs({ options, value, onChange, testIDPrefix }:
   { options: readonly { key: string; label: string }[]; value: string; onChange: (k: string) => void; testIDPrefix?: string }) {
   const { colors } = useTheme();
+  const many = options.length > 4;
+  const items = options.map((o) => {
+    const active = o.key === value;
+    return (
+      <Pressable key={o.key} testID={testIDPrefix ? `${testIDPrefix}-${o.key}` : undefined}
+        onPress={() => onChange(o.key)}
+        style={{ flex: many ? undefined : 1, minHeight: 44, alignItems: "center", justifyContent: "center",
+          paddingHorizontal: many ? 14 : 0,
+          borderBottomWidth: 2, borderBottomColor: active ? colors.accent : "transparent", marginBottom: -1 }}>
+        <AppText variant="body" color={active ? colors.accent : colors.dim} numberOfLines={1}
+          {...(many ? {} : { adjustsFontSizeToFit: true, minimumFontScale: 0.75 })} style={{ fontFamily: FONT.semibold, fontSize: 15, lineHeight: 20, paddingHorizontal: 2 }}>{o.label}</AppText>
+      </Pressable>
+    );
+  });
+  if (many) {
+    return (
+      <View style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 6 }}>{items}</ScrollView>
+      </View>
+    );
+  }
   return (
-    <View style={{ flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border, marginHorizontal: 20 }}>
-      {options.map((o) => {
-        const active = o.key === value;
-        return (
-          <Pressable key={o.key} testID={testIDPrefix ? `${testIDPrefix}-${o.key}` : undefined}
-            onPress={() => onChange(o.key)}
-            style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center",
-              borderBottomWidth: 2, borderBottomColor: active ? colors.accent : "transparent", marginBottom: -1 }}>
-            <AppText variant={active ? "bodySemi" : "body"} color={active ? colors.accent : colors.dim} numberOfLines={1}
-              adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 14, paddingHorizontal: 2 }}>{o.label}</AppText>
-          </Pressable>
-        );
-      })}
-    </View>
+    <View style={{ flexDirection: "row", borderBottomWidth: 1, borderBottomColor: colors.border, marginHorizontal: 20 }}>{items}</View>
   );
 }
 
-// ---------------------------------------------------------------- Segmented tabs
-// Fixed-width segmented control that always fits the viewport (no horizontal
-// scroll/clipping). Labels wrap to two lines when needed (e.g. "Financial Year").
 export function SegmentedTabs({ options, value, onChange, testIDPrefix }:
   { options: readonly { key: string; label: string }[]; value: string; onChange: (k: string) => void; testIDPrefix?: string }) {
   const { colors } = useTheme();
