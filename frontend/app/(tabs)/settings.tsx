@@ -240,7 +240,7 @@ export default function Settings() {
   const backupStale = staleRaw && !backupBusy;
 
   return (
-    <Screen header={<ScreenHeader title="Profile" />} scroll>
+    <Screen header={<ScreenHeader title="" />} scroll>
       {/* Account */}
       {user ? (
         <ListCard label="Account" collapsible defaultOpen summary={user.email}>

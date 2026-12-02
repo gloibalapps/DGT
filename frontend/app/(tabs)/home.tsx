@@ -160,7 +160,7 @@ export default function Money_() {
 
   return (
     <Screen
-      header={<ScreenHeader title="Log" />}
+      header={<ScreenHeader title="" />}
       scroll
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent}
         onRefresh={() => { setRefreshing(true); load(period); }} />}

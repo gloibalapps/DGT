@@ -288,7 +288,7 @@ export default function Mileage() {
   // Load failed (e.g. transient network/auth) — show a retry instead of crashing.
   if (!tm || !tm.today) {
     return (
-      <Screen header={<ScreenHeader title="Mileage" />}>
+      <Screen header={<ScreenHeader title="" />}>
         <EmptyState icon="cloud-offline-outline" title="Couldn't load mileage"
           subtitle="Check your connection and try again." />
         <PrimaryButton testID="mileage-retry" label="Retry" icon="refresh"
@@ -303,7 +303,7 @@ export default function Mileage() {
 
   return (
     <Screen
-      header={<ScreenHeader title="Mileage" />}
+      header={<ScreenHeader title="" />}
       scroll
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent}
         onRefresh={() => { setRefreshing(true); load(); }} />}
@@ -371,9 +371,8 @@ export default function Mileage() {
       )}
 
       {/* ---- Today ---- */}
-      <HeroCard testID="mileage-today" label={`Today${tracking ? " · incl. live drive" : ""}`}
-        value={0} display={(today.total_km + (tracking ? dist * cal : 0)).toFixed(1)} unit={unit} />
-      <ListCard>
+      <ListCard label={`Today${tracking ? " · incl. live drive" : ""}`}>
+        <ListRow testID="mileage-today" strong label={`Total ${unit}`} value={`${(today.total_km + (tracking ? dist * cal : 0)).toFixed(1)} ${unit}`} />
         <ListRow label={`Business ${unit}`} value={`${(today.business_km + (tracking ? dist * cal : 0)).toFixed(1)} ${unit}`} />
         <ListRow label={`Private ${unit}`} value={`${Number(today.private_km).toFixed(1)} ${unit}`} />
         <ListRow label="Business use" value={`${today.business_pct}%`} />
@@ -412,21 +411,6 @@ export default function Mileage() {
         </View>
       )}
 
-      {/* ---- History ---- */}
-      <ListCard label="History">
-        <ListRow testID="mileage-history-toggle" strong label={`${trips.length} trip${trips.length === 1 ? "" : "s"}`}
-          onPress={() => setHistoryOpen((o) => !o)} trailingIcon={historyOpen ? "chevron-up" : "chevron-down"} />
-        {historyOpen && trips.length === 0 ? <ListRow label="No trips recorded" sub="Add a trip or start a GPS drive to build your logbook." /> : null}
-        {historyOpen ? trips.map((t) => (
-          <ListRow key={t.id} testID={`trip-${t.id}`}
-            label={`${t.distance_km} ${unit}`}
-            sub={`${displayDateShort(t.date)}${t.start_time && t.end_time ? ` · Start ${hmISO(t.start_time)} · Finish ${hmISO(t.end_time)}` : ""}${t.source === "gps" ? " · GPS" : ""}${t.note ? ` · ${t.note}` : ""}`}
-            value={typeLabel(t.type, t.business_pct)} valueColor={typeColor(t.type)}
-            onPress={() => router.push({ pathname: "/entry" as any, params: { type: "trip", id: t.id } })}
-            right={<IconButton icon="trash-outline" size={18} color={colors.dim} testID={`trip-del-${t.id}`} onPress={() => del(t.id)} />} />
-        )) : null}
-        {trips.length > 0 ? <ListRow testID="mileage-export" icon="download-outline" label="Motor vehicle report" onPress={exportReport} /> : null}
-      </ListCard>
       {disclosure.element}
     </Screen>
   );
