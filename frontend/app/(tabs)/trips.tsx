@@ -7,6 +7,7 @@ import * as Location from "expo-location";
 import { useTheme, FONT } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { api, TripT, todayISO } from "@/src/api";
+import { snapshot, restore } from "@/src/undo";
 import { displayDateShort } from "@/src/date";
 import { storage } from "@/src/utils/storage";
 import { OdometerCheck } from "@/src/OdometerCheck";
@@ -258,7 +259,18 @@ export default function Mileage() {
   };
 
   const del = async (id: string) => {
-    try { await api.deleteTrip(id); show("Trip deleted", "success"); load(); refresh(); }
+    try {
+      const snap = await snapshot("trip", [id]);
+      await api.deleteTrip(id);
+      show("Trip deleted", "success", snap.length ? {
+        label: "Undo",
+        onPress: async () => {
+          try { await restore("trip", snap); show("Trip restored", "success"); load(); refresh(); }
+          catch { show("Couldn't restore", "error"); }
+        },
+      } : undefined);
+      load(); refresh();
+    }
     catch { show("Couldn't delete — try again", "error"); }
   };
 

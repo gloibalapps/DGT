@@ -675,21 +675,22 @@ export function EmptyState({ icon, title, subtitle }:
 }
 
 // ---------------------------------------------------------------- Toast
-interface ToastCtx { show: (msg: string, tone?: "info" | "success" | "error") => void; }
+export type ToastAction = { label: string; onPress: () => void };
+interface ToastCtx { show: (msg: string, tone?: "info" | "success" | "error", action?: ToastAction) => void; }
 const ToastContext = createContext<ToastCtx>({ show: () => {} });
 export const useToast = () => useContext(ToastContext);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
-  const [toast, setToast] = useState<{ msg: string; tone: string } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; tone: string; action?: ToastAction } | null>(null);
 
-  const show = useCallback((msg: string, tone: "info" | "success" | "error" = "info") => {
-    setToast({ msg, tone });
+  const show = useCallback((msg: string, tone: "info" | "success" | "error" = "info", action?: ToastAction) => {
+    setToast({ msg, tone, action });
   }, []);
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2600);
+    const t = setTimeout(() => setToast(null), toast.action ? 7000 : 2600);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -711,6 +712,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             name={toast.tone === "success" ? "checkmark-circle" : toast.tone === "error" ? "alert-circle" : "information-circle"}
             size={20} color={toneColor} style={{ marginRight: 10 }} />
           <AppText variant="bodyMed" style={{ flex: 1 }}>{toast.msg}</AppText>
+          {toast.action ? (
+            <Pressable testID="toast-action" hitSlop={10}
+              onPress={() => { const a = toast.action!; setToast(null); a.onPress(); }}
+              style={{ marginLeft: 12, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: colors.accent + "24" }}>
+              <AppText variant="bodySemi" color={colors.accent}>{toast.action.label}</AppText>
+            </Pressable>
+          ) : null}
         </Animated.View>
       ) : null}
     </ToastContext.Provider>

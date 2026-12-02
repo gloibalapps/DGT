@@ -8,6 +8,7 @@ import { Image } from "expo-image";
 import { useTheme } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { api } from "@/src/api";
+import { snapshot, restore } from "@/src/undo";
 import { todayISO } from "@/src/api";
 import { isValidDate } from "@/src/date";
 import { CATEGORIES, TAX_TREATMENTS, TRIP_TYPES, BUSINESS_PURPOSES, PRIVATE_PURPOSES } from "@/src/config";
@@ -183,11 +184,19 @@ export default function Entry() {
   const del = async () => {
     if (!editing) return;
     try {
+      const k = (kind === "income" || kind === "expense" || kind === "shift") ? kind : "trip";
+      const snap = await snapshot(k as any, [params.id!]);
       if (kind === "income") await api.deleteIncome(params.id!);
       else if (kind === "expense") await api.deleteExpense(params.id!);
       else if (kind === "shift") await api.deleteShift(params.id!);
       else await api.deleteTrip(params.id!);
-      show("Deleted", "success");
+      show("Deleted", "success", snap.length ? {
+        label: "Undo",
+        onPress: async () => {
+          try { await restore(k as any, snap); show("Restored", "success"); refresh(); }
+          catch { show("Couldn't restore", "error"); }
+        },
+      } : undefined);
       refresh();
       router.back();
     } catch {

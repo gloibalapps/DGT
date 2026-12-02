@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { api } from "@/src/api";
+import { snapshot, restore } from "@/src/undo";
 import { backupStaleness, type BackupStatus } from "@/src/backup";
 import { ueEnabled } from "@/src/ueParse";
 import { storage } from "@/src/utils/storage";
@@ -131,9 +132,16 @@ export default function Money_() {
 
   const del = async (row: Row) => {
     try {
+      const snap = await snapshot(row.kind as any, [row.id]);
       if (row.kind === "income") await api.deleteIncome(row.id);
       else await api.deleteExpense(row.id);
-      show("Deleted", "success");
+      show("Deleted", "success", snap.length ? {
+        label: "Undo",
+        onPress: async () => {
+          try { await restore(row.kind as any, snap); show("Restored", "success"); load(period); refresh(); }
+          catch { show("Couldn't restore", "error"); }
+        },
+      } : undefined);
       load(period); refresh();
     } catch {
       show("Couldn't delete — try again", "error");
