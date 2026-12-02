@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, Linking, RefreshControl, Animated, Easing, Alert, Platform } from "react-native";
+import { View, Pressable, Linking, RefreshControl, Animated, Easing, Alert, Platform } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as IntentLauncher from "expo-intent-launcher";
 import * as Location from "expo-location";
@@ -15,7 +15,7 @@ import { useLocationDisclosure } from "@/src/LocationDisclosure";
 import { getPendingDrives, clearPendingDrive, PendingDrive, startManualDrive, getManualLive, stopManualDrive, ingestManualPoint, isManualRunning, ensureManualUpdates, manualUsesBackgroundTask, type GpsPhase } from "@/src/autotrack";
 import { shouldRestartLocationUpdates } from "@/src/gpsTrack";
 import {
-  Screen, ScreenHeader, Card, AppText, IconButton, Spinner, Field, Select, HeroCard, ListCard, ListRow, SectionLabel, SegmentedTabs,
+  Screen, ScreenHeader, Card, AppText, IconButton, Spinner, Field, Select, HeroCard, ListCard, ListRow, SectionLabel,
   EmptyState, PrimaryButton, SecondaryButton, useToast, fmtMoney, Input,
 } from "@/src/ui";
 
@@ -397,9 +397,13 @@ export default function Mileage() {
         }
         return (
           <>
-            <View style={{ marginHorizontal: -20, marginBottom: 12 }}>
-              <SegmentedTabs testIDPrefix="mileage-period" value={statPeriod} onChange={(k) => setStatPeriod(k as any)}
-                options={[{ key: "today", label: "Today" }, { key: "week", label: "Week" }, { key: "month", label: "Month" }]} />
+            <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 16, marginBottom: 6, paddingHorizontal: 4 }}>
+              {([["today", "Today"], ["week", "Week"], ["month", "Month"]] as const).map(([k, l]) => (
+                <Pressable key={k} testID={`mileage-period-${k}`} hitSlop={8} onPress={() => setStatPeriod(k)}>
+                  <AppText variant="caption" color={statPeriod === k ? colors.text : colors.dim}
+                    style={{ fontWeight: statPeriod === k ? "600" : "400" }}>{l}</AppText>
+                </Pressable>
+              ))}
             </View>
             <ListCard>
               <ListRow label={`Business ${unit}`} value={`${biz.toFixed(1)} ${unit}`} />
