@@ -23,7 +23,7 @@ const TABS = [
   { key: "expenses", label: "Expenses" },
   { key: "tax", label: "Tax" },
   { key: "insights", label: "Insights" },
-  { key: "drive", label: "Drive" },
+  { key: "drive", label: "Driving" },
 ];
 
 const CAT_LABEL: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label]));
