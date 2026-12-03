@@ -16,8 +16,10 @@ export const SEGMENT_FLOOR_M = 20;
 export const MIN_IMPLIED_MS = 2.5;
 export const STOP_GAP_MS = 5 * 60 * 1000;
 export const MIN_DRIVE_KM = 0.3;
-/** If a location task claims to be running but no fix arrives, restart it. */
-export const FIX_WAIT_MS = 25_000;
+/** If a location task claims to be running but no fix arrives for this long,
+ * restart it. Long enough for a cold GPS lock — restarting sooner kills the
+ * lock in progress and the drive never gets a fix. */
+export const FIX_WAIT_MS = 120_000;
 
 export interface GpsFix {
   lat: number;

@@ -9,7 +9,7 @@ import { Platform } from "react-native";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { storage } from "@/src/utils/storage";
-import { applyFix, MIN_DRIVE_KM, shouldRestartLocationUpdates, STOP_GAP_MS, type DriveState, type GpsFix } from "./gpsTrack";
+import { applyFix, FIX_WAIT_MS, MIN_DRIVE_KM, shouldRestartLocationUpdates, STOP_GAP_MS, type DriveState, type GpsFix } from "./gpsTrack";
 
 export const AUTOTRACK_TASK = "gigtax-autotrack";
 const ENABLED_KEY = "gigtax.autotrack.enabled"; // boolean (scalar)
@@ -255,7 +255,10 @@ export type GpsPhase = "idle" | "denied" | "waiting" | "fix";
 
 const MANUAL_UPDATE_OPTIONS = {
   accuracy: Location.Accuracy.BestForNavigation,
-  distanceInterval: 5,
+  // 0 = a fix every couple of seconds even while stopped, so the tracker never
+  // goes silent at lights and gets restarted mid-drive. Stationary jitter is
+  // already gated out in applyFix.
+  distanceInterval: 0,
   timeInterval: 2000,
   pausesUpdatesAutomatically: false,
   activityType: Location.ActivityType.AutomotiveNavigation,
@@ -403,7 +406,7 @@ export async function ensureManualUpdates(): Promise<{ phase: GpsPhase; accuracy
     await writeJSON(LIVE_KEY, live);
     return { phase: "waiting", accuracy: live.lastAccuracy ?? null };
   }
-  const heard = live.lastFixAt != null && live.lastFixAt >= updatesStartedAt;
+  const heard = live.lastFixAt != null && (live.lastFixAt >= updatesStartedAt || now - live.lastFixAt < FIX_WAIT_MS);
   return { phase: heard ? "fix" : "waiting", accuracy: live.lastAccuracy ?? null };
 }
 
