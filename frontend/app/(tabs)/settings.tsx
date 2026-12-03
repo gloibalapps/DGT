@@ -7,7 +7,9 @@ import { Image } from "expo-image";
 import { useTheme } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { useAuth } from "@/src/auth";
+import { FALLBACK_PLANS } from "@/src/PaywallScreen";
 import { useSubscription } from "@/src/subscription";
+import { FALLBACK_PLANS } from "@/src/PaywallScreen";
 import { api, resetLocalProfileId } from "@/src/api";
 import { useLocationDisclosure } from "@/src/LocationDisclosure";
 import {
@@ -33,12 +35,15 @@ export default function Settings() {
   const { colors, mode, toggle, preference, setPreference } = useTheme();
   const { profile, updateProfile, version, vehicles, activeVehicleId, setActiveVehicle, reloadProfile, reloadVehicles, refresh } = useStore();
   const { user, signIn, signingIn, signOut } = useAuth();
-  const { isActive: subActive, managed: subManaged, presentCustomerCenter, server: subServer, expired: subExpired } = useSubscription();
+  const { isActive: subActive, managed: subManaged, presentCustomerCenter, server: subServer, expired: subExpired, plans: subPlans } = useSubscription();
+  const priceLine = [...(subPlans.length ? subPlans : FALLBACK_PLANS)].sort((a, b) => (a.period === "year" ? -1 : 1))
+    .map((p) => `${p.title} ${p.price}`).join(" · ");
   const subSub = subActive || subServer?.state === "active" ? "Your subscription is active"
     : subExpired ? "Free trial ended · read-only until you subscribe"
     : subServer?.state === "trial" && subServer.days_left != null
       ? `14-day free trial · ${subServer.days_left} day${subServer.days_left === 1 ? "" : "s"} left`
       : "14-day free trial · cancel anytime";
+  const subDetail = subActive || subServer?.state === "active" ? subSub : `${subSub}\n${priceLine}`;
   const { show } = useToast();
   const router = useRouter();
 
@@ -276,7 +281,7 @@ export default function Settings() {
       {/* Subscription */}
       <ListCard label="Subscription" collapsible summary={subActive ? "Active" : "Not subscribed"} summaryColor={subActive ? colors.profit : undefined}>
         <ListRow testID="set-subscription" icon="star-outline" label={subActive ? "GigTax" : "Subscribe to GigTax"}
-          sub={subSub}
+          sub={subDetail}
           value={subActive ? "Active" : undefined} valueColor={colors.profit}
           onPress={() => router.push("/paywall" as any)} />
         {subActive && subManaged ? (
