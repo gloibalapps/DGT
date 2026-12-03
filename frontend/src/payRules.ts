@@ -10,7 +10,7 @@ export interface PayRule {
   verify?: boolean;    // figures reported but not confirmed in-app
 }
 
-export const PAY_FEATURE = "Minimum Pay Guarantee";
+export const PAY_FEATURE = "Track your minimum guarantee";
 
 const AU_DELIVERY: PayRule = {
   id: "au-fwc", name: "Fair Work Commission delivery minimum", scope: "delivery", calc: true,

@@ -30,7 +30,7 @@ export default function Guarantee() {
 
   const load = useCallback(async (c?: string) => {
     if (!supported) return;
-    try { setData(await api.ueGuarantee(c)); } catch { show("Couldn't load the Minimum Pay Guarantee", "error"); }
+    try { setData(await api.ueGuarantee(c)); } catch { show("Couldn't load your minimum guarantee", "error"); }
   }, [show, supported]);
   useFocusEffect(useCallback(() => { load(cycle); }, [load, cycle]));
 
