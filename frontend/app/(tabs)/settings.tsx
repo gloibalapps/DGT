@@ -219,7 +219,7 @@ export default function Settings() {
 
   const taxComplete = !!profile.legal_name && (profile.registration_status === "registered" || profile.registration_status === "not_registered");
 
-  const workOptions = WORK_TYPES.map((w) => ({ key: w.key, label: ({ passengers: "Taxi", delivery: "Courier", both: "Both" } as Record<string, string>)[w.key] ?? w.label }));
+  const workOptions = WORK_TYPES.map((w) => ({ key: w.key, label: ({ passengers: "Taxi / rideshare", delivery: "Delivery / courier", both: "Both" } as Record<string, string>)[w.key] ?? w.label }));
   const setWorkType = (k: string) => {
     if (k === profile.work_type) return;
     const allowed = platformsForWorkType(k as any).map((p) => p.name);
@@ -353,7 +353,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Work type */}
-      <ListCard label="Work type" collapsible hideChevron summary={workOptions.find((o) => o.key === profile.work_type)?.label ?? ""}>
+      <ListCard label="Type of driving" collapsible hideChevron summary={workOptions.find((o) => o.key === profile.work_type)?.label ?? ""}>
         {WORK_TYPES.map((w, i) => (
           <ListRow key={w.key} testID={`set-worktype-${w.key}`} icon={w.icon as any} label={workOptions[i].label}
             right={profile.work_type === w.key ? <Ionicons name="checkmark-circle" size={22} color={colors.accent} /> : undefined}
