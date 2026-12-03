@@ -115,7 +115,7 @@ export default function Mileage() {
     if (await isManualRunning()) return;
     try {
       subRef.current = await Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 5, timeInterval: 2000 },
+        { accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 0, timeInterval: 2000 },
         (loc) => { ingestManualPoint(loc.coords.latitude, loc.coords.longitude, loc.timestamp, loc.coords.accuracy, loc.coords.speed); },
       );
     } catch { /* web / no perm — the background task still covers it */ }
