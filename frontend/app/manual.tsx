@@ -92,7 +92,7 @@ export default function Manual() {
         "Pick your work type (taxi / rideshare, courier / delivery, or both). Only the platforms that match are shown next.",
         "Add every company you drive or deliver for — pick from the quick-add list or type any name, such as your own taxi or courier company.",
         "Say how you work with each one: through the app, or subcontracted to a company (and whether you invoice them with your ABN). Then add your vehicle details.",
-        "Picked up a new platform later? Add it under Profile \u2192 Work platforms and set its contract details under Profile \u2192 Contract details.",
+        "Picked up a new platform later? Add it under Profile \u2192 Work platforms.",
         "You can change any of this later in the Profile tab.",
       ],
     },

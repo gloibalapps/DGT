@@ -9,7 +9,6 @@ import { useTheme } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { api } from "@/src/api";
 import { CompanyPicker } from "@/src/CompanyPicker";
-import { PlatformDetailsEditor, type PlatformDetails } from "@/src/PlatformDetails";
 import { AppText, Card, PrimaryButton, SecondaryButton, Input, Field, ChipRow, useToast, DateField, ThemeToggleButton } from "@/src/ui";
 import { COUNTRIES, US_STATES, WORK_TYPES, PLATFORMS, platformsForWorkType, OWNERSHIP, FREQUENCIES, WEEK_DAYS, flagUrl } from "@/src/config";
 
@@ -25,7 +24,6 @@ export default function Onboarding() {
   const [region, setRegion] = useState("NSW");
   const [workType, setWorkType] = useState<string>("");
   const [platforms, setPlatforms] = useState<string[]>([]);
-  const [platformDetails, setPlatformDetails] = useState<PlatformDetails>({});
   const [customCompany, setCustomCompany] = useState("");
   const [ownership, setOwnership] = useState<string>("");
   const [acqDate, setAcqDate] = useState("");
@@ -36,13 +34,13 @@ export default function Onboarding() {
   const [recAnchorDate, setRecAnchorDate] = useState("");
   const [weekStart, setWeekStart] = useState(0);
 
-  const total = 6;
+  const total = 5;
 
   const canNext = () => {
     if (step === 0) return !!country && !!region;
     if (step === 1) return !!workType;
     if (step === 2) return platforms.length >= 1;
-    if (step === 4) return !!ownership;
+    if (step === 3) return !!ownership;
     return true;
   };
 
@@ -61,7 +59,7 @@ export default function Onboarding() {
       rec = { amount: amt, frequency: recFreq as any, anchor_type: recAnchorType, anchor_date: chosen };
     }
     const p = await updateProfile({
-      country, region, work_type: workType as any, platforms, platform_details: platformDetails,
+      country, region, work_type: workType as any, platforms,
       vehicle_ownership: ownership as any,
       acquisition_date: acqISO,
       recurring_payment: rec,
@@ -194,16 +192,6 @@ export default function Onboarding() {
 
           {step === 3 && (
             <View>
-              <AppText variant="displaySemi" style={{ fontSize: 28, marginBottom: 4 }}>How do you work with them?</AppText>
-              <AppText variant="body" color={colors.dim} style={{ marginBottom: 12 }}>
-                Through the app, or subcontracted to a company. Optional — you can skip this.
-              </AppText>
-              <PlatformDetailsEditor platforms={platforms} details={platformDetails} onChange={setPlatformDetails} />
-            </View>
-          )}
-
-          {step === 4 && (
-            <View>
               <AppText variant="displaySemi" style={{ fontSize: 28, marginBottom: 4 }}>Your vehicle</AppText>
               <AppText variant="body" color={colors.dim} style={{ marginBottom: 20 }}>
                 Ownership changes what you can claim.
@@ -230,7 +218,7 @@ export default function Onboarding() {
             </View>
           )}
 
-          {step === 5 && (
+          {step === 4 && (
             <View>
               <AppText variant="displaySemi" style={{ fontSize: 28, marginBottom: 4 }}>Your week & payment</AppText>
               <AppText variant="body" color={colors.dim} style={{ marginBottom: 20 }}>

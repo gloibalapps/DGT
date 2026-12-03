@@ -24,7 +24,7 @@ const SECTIONS: LegalSection[] = [
     heading: "Rates and thresholds",
     body: [
       "Tax rates, thresholds and mileage rates in GigTax (for example ATO and IRS figures) are updated from time to time and may be out of date when you use the app. Check the current figures with the ATO or IRS, or a registered tax professional, before you lodge or file.",
-      "Company names and contract details you enter (such as whether you are subcontracted) are for your own records. They do not determine whether you are an employee or a contractor for tax or legal purposes.",
+      "The work platforms you enter are for your own records. They do not determine whether you are an employee or a contractor for tax or legal purposes.",
     ],
   },
   {
