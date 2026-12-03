@@ -16,7 +16,7 @@ import {
 } from "@/src/autotrack";
 import * as IntentLauncher from "expo-intent-launcher";
 import {
-  WORK_TYPES, PLATFORMS, platformsForWorkType, US_STATES, US_NO_INCOME_TAX_STATES, COUNTRIES, WEEK_DAYS,
+  WORK_TYPES, PLATFORMS, platformsForWorkType, US_STATES, US_NO_INCOME_TAX_STATES, COUNTRIES, WEEK_DAYS, countryFlag,
 } from "@/src/config";
 import {
   Screen, ScreenHeader, Card, AppText, Spinner, Input, Field, Select, SegmentedTabs, ListCard, ListRow, Toggle, closeAllListCards,
@@ -447,17 +447,29 @@ export default function Settings() {
       </ListCard>
 
       {/* Region & preferences */}
-      <ListCard label="Region & preferences" collapsible summary={`${COUNTRIES.find((c) => c.code === profile.country)?.name ?? profile.country}`}>
+      <ListCard label="Country" collapsible summary={`${countryFlag(profile.country)} ${COUNTRIES.find((c) => c.code === profile.country)?.name ?? profile.country}`}>
         <View style={{ paddingVertical: 12 }}>
-          <Field label="Country" hint="Switching updates your reports, mileage rates and currency.">
-            <Select testID="set-country" title="Country" value={profile.country}
-              options={COUNTRIES.filter((c) => c.active).map((c) => ({ key: c.code, label: c.name, desc: `${c.currency} · ${c.distanceUnit}` }))}
-              onChange={(code) => {
-                if (code === profile.country) return;
-                updateProfile({ country: code as any, region: code === "AU" ? (profile.region || "NSW") : (code === "US" ? (profile.region || "CA") : null) } as any);
-                show(`Switched to ${COUNTRIES.find((c) => c.code === code)?.name}`, "success");
-              }} />
-          </Field>
+          <View style={{ flexDirection: "row", gap: 18, marginBottom: 12 }}>
+            {COUNTRIES.filter((c) => c.active).map((c) => {
+              const on = c.code === profile.country;
+              return (
+                <Pressable key={c.code} testID={`set-country-${c.code}`} accessibilityRole="radio" accessibilityLabel={c.name}
+                  accessibilityState={{ selected: on }}
+                  onPress={() => {
+                    if (c.code === profile.country) return;
+                    updateProfile({ country: c.code as any, region: c.code === "AU" ? (profile.region || "NSW") : (c.code === "US" ? (profile.region || "CA") : null) } as any);
+                    show(`Switched to ${c.name}`, "success");
+                  }}
+                  style={{ alignItems: "center", gap: 6, paddingHorizontal: 6 }}>
+                  <AppText style={{ fontSize: 28, lineHeight: 34 }}>{countryFlag(c.code)}</AppText>
+                  <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: on ? colors.accent : colors.dim,
+                    alignItems: "center", justifyContent: "center" }}>
+                    {on ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent }} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
           {profile.country === "US" ? (
             <Field label="State" hint={US_NO_INCOME_TAX_STATES.includes(profile.region || "")
               ? `${profile.region} has no state income tax. Reports estimate federal tax only.`
