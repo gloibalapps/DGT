@@ -27,11 +27,9 @@ export default function LoginScreen() {
       <SafeAreaView style={{ flex: 1, padding: 24, justifyContent: "space-between" }}>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
           <Image
-            source={colors.mode === "light"
-              ? require("@/assets/images/logo-wordmark-light.png")
-              : require("@/assets/images/logo-dark.png")}
-            style={{ width: 260, height: 98, marginBottom: 18 }}
-            contentFit="contain"
+            source={require("@/assets/images/logo-neon.png")}
+            style={{ width: 150, height: 150, borderRadius: 34, marginBottom: 18 }}
+            contentFit="cover"
           />
           <AppText variant="body" color={colors.dim} style={{ textAlign: "center", marginTop: 4, lineHeight: 22, maxWidth: 300 }}>
             Track income, mileage and expenses — and know exactly what to set aside for tax.

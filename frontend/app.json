@@ -28,7 +28,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#0A1420"
+        "backgroundColor": "#03050E"
       },
       "edgeToEdgeEnabled": true,
       "package": "com.driversgigtax.app",
@@ -62,7 +62,7 @@
           "image": "./assets/images/splash-image.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0A1420"
+          "backgroundColor": "#03050E"
         }
       ],
       [

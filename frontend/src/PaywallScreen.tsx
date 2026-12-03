@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { View, ScrollView, Pressable, ActivityIndicator, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 
 import { useTheme, FONT } from "@/src/theme";
@@ -99,10 +100,8 @@ export default function PaywallScreen({ gate = false, expired = false, onContinu
           <View style={{ alignItems: "flex-end" }}><ThemeToggleButton /></View>
           {/* Header */}
           <View style={{ alignItems: "center", marginTop: gate ? 8 : 0 }}>
-            <View style={{ width: 72, height: 72, borderRadius: 20, backgroundColor: colors.accent,
-              alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
-              <Ionicons name="rocket" size={38} color={colors.onAccent} />
-            </View>
+            <Image source={require("@/assets/images/logo-neon.png")}
+              style={{ width: 88, height: 88, borderRadius: 22, marginBottom: 16 }} contentFit="cover" />
             <AppText style={{ fontFamily: FONT.display, fontSize: 38, color: colors.text }}>
               GigTax
             </AppText>
