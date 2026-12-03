@@ -629,6 +629,9 @@ export function DateField({ value, onChange, placeholder = "Select date", testID
 
 // Compact dropdown that opens a bottom-sheet list — keeps forms short vs. long
 // pill rows. Used for GST treatment and expense category.
+/** Lists up to this many options render as radio buttons instead of a drop-down. */
+const INLINE_MAX = 5;
+
 export function Select({ value, onChange, options, placeholder = "Select", testID, style, title }:
   { value: string; onChange: (k: string) => void;
     options: readonly { key: string; label: string; desc?: string; icon?: any }[];
@@ -636,6 +639,33 @@ export function Select({ value, onChange, options, placeholder = "Select", testI
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const sel = options.find((o) => o.key === value);
+  // Short lists show every option as a radio button; long lists stay a drop-down.
+  if (options.length <= INLINE_MAX) {
+    const stacked = options.some((o) => o.desc);
+    return (
+      <View testID={testID} accessibilityRole="radiogroup" style={[
+        stacked ? null : { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 18 }, style]}>
+        {options.map((o) => {
+          const active = o.key === value;
+          return (
+            <Pressable key={o.key} testID={testID ? `${testID}-opt-${o.key}` : undefined}
+              accessibilityRole="radio" accessibilityState={{ selected: active }}
+              onPress={() => onChange(o.key)} hitSlop={4}
+              style={{ flexDirection: "row", alignItems: "center", minHeight: 40, paddingVertical: 6 }}>
+              <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, marginRight: 8,
+                borderColor: active ? colors.accent : colors.dim, alignItems: "center", justifyContent: "center" }}>
+                {active ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} /> : null}
+              </View>
+              <View style={stacked ? { flex: 1 } : undefined}>
+                <AppText variant={active ? "bodySemi" : "body"} color={active ? colors.text : colors.dim}>{o.label}</AppText>
+                {stacked && o.desc ? <AppText variant="caption" color={colors.dim} style={{ marginTop: 2 }}>{o.desc}</AppText> : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
   return (
     <>
       <Pressable testID={testID} onPress={() => setOpen(true)}
