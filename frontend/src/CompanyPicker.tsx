@@ -32,7 +32,7 @@ export function CompanyPicker({ selected, workType, onChange }:
         </View>
       ) : (
         <AppText variant="caption" color={colors.dim} style={{ marginBottom: 12 }}>
-          No companies yet. Add every business you drive or deliver for.
+          No work platforms yet. Add every business you drive or deliver for.
         </AppText>
       )}
 
