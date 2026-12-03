@@ -10,7 +10,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { Calendar } from "react-native-calendars";
-import { useTheme, FONT } from "@/src/theme";
+import { useTheme, FONT, tint } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { isoToAU } from "@/src/date";
 
@@ -222,11 +222,14 @@ export function SectionLabel({ text, style }: { text: string; style?: any }) {
 
 // ---------------------------------------------------------------- Hero card
 // Small muted label · one big number · one line of supporting figures.
-export function HeroCard({ label, value, symbol = "$", valueColor, children, testID, unit, display }:
-  { label: string; value: number; symbol?: string; valueColor?: string; children?: React.ReactNode; testID?: string; unit?: string; display?: string }) {
+export function HeroCard({ label, value, symbol = "$", valueColor, children, testID, unit, display, tone }:
+  { label: string; value: number; symbol?: string; valueColor?: string; children?: React.ReactNode; testID?: string; unit?: string; display?: string; tone?: string }) {
   const { colors } = useTheme();
+  const toneStyle = tone
+    ? { backgroundColor: tint(tone, colors.mode === "dark" ? 0.12 : 0.09), borderColor: tint(tone, 0.4), borderLeftWidth: 4, borderLeftColor: tone }
+    : null;
   return (
-    <Card testID={testID} style={{ padding: 20, marginBottom: 16 }}>
+    <Card testID={testID} style={[{ padding: 20, marginBottom: 16 }, toneStyle]}>
       <AppText variant="label" color={colors.dim}>{label}</AppText>
       <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 4 }}>
         {display != null ? (
@@ -239,6 +242,26 @@ export function HeroCard({ label, value, symbol = "$", valueColor, children, tes
       </View>
       {children ? <View style={{ marginTop: 6 }}>{children}</View> : null}
     </Card>
+  );
+}
+
+// ---------------------------------------------------------------- Stat tile
+// Small colour-coded figure tile (green income, red expense, purple tax, blue drive, orange reports).
+export function StatTile({ label, value, tone, icon, testID, style }:
+  { label: string; value: string; tone: string; icon?: any; testID?: string; style?: any }) {
+  const { colors } = useTheme();
+  return (
+    <View testID={testID} style={[{
+      flex: 1, borderRadius: 18, padding: 12, borderWidth: 1,
+      backgroundColor: tint(tone, colors.mode === "dark" ? 0.14 : 0.10), borderColor: tint(tone, 0.35),
+    }, style]}>
+      <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
+        {icon ? <Ionicons name={icon} size={14} color={tone} style={{ marginRight: 5 }} /> : null}
+        <AppText variant="caption" color={colors.dim} numberOfLines={1}>{label}</AppText>
+      </View>
+      <AppText variant="bodySemi" color={tone} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}
+        style={{ fontSize: 20, fontVariant: ["tabular-nums"] }}>{value}</AppText>
+    </View>
   );
 }
 
@@ -312,7 +335,12 @@ export function ListRow({ label, value, sub, onPress, chevron, valueColor, stron
   const body = (
     <View style={{ minHeight: 48, paddingVertical: sub ? 10 : 12, flexDirection: "row", alignItems: "center",
       borderTopWidth: divider ? 1 : 0, borderTopColor: colors.divider }}>
-      {icon ? <Ionicons name={icon} size={20} color={iconColor || colors.accent} style={{ marginRight: 12 }} /> : null}
+      {icon ? (
+        <View style={{ width: 34, height: 34, borderRadius: 10, marginRight: 12, alignItems: "center", justifyContent: "center",
+          backgroundColor: tint(iconColor || colors.accent, colors.mode === "dark" ? 0.16 : 0.12) }}>
+          <Ionicons name={icon} size={19} color={iconColor || colors.accent} />
+        </View>
+      ) : null}
       <View style={{ flex: 1, paddingRight: 12 }}>
         <AppText variant={strong ? "bodySemi" : "body"} color={strong ? colors.text : colors.rowLabel}>{label}</AppText>
         {sub ? <AppText variant="caption" color={colors.dim} style={{ marginTop: 2 }}>{sub}</AppText> : null}

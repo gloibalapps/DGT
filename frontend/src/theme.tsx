@@ -14,6 +14,7 @@ export interface Palette {
   profit: string;
   loss: string;
   warm: string;
+  tax: string; // purple — tax figures
   border: string;
   divider: string;
   rowLabel: string;
@@ -33,6 +34,7 @@ const DARK: Palette = {
   profit: "#2BD47D",
   loss: "#FF5C5C",
   warm: "#F2B84B",
+  tax: "#A78BFA",
   border: "rgba(140,163,188,0.26)",
   divider: "rgba(140,163,188,0.12)",
   rowLabel: "#CBD5E1",
@@ -45,7 +47,7 @@ const DARK: Palette = {
 
 // Light "Reports redesign" system — one white card style everywhere.
 const LIGHT: Palette = {
-  bg: "#F6F7FA",
+  bg: "#F2F5FA",
   surface: "#FFFFFF",
   surfaceAlt: "#F1F4F8",
   text: "#0F172A",
@@ -53,7 +55,8 @@ const LIGHT: Palette = {
   accent: "#0A5FB8",
   profit: "#13703A",
   loss: "#B3342F",
-  warm: "#9A4A07",
+  warm: "#B45309",
+  tax: "#6D3FC9",
   border: "#D5DBE6",
   divider: "#EEF1F6",
   rowLabel: "#334155",
@@ -83,6 +86,13 @@ export const WEIGHT: Record<string, "400" | "500" | "600" | "700"> = {
   semibold: "600",
   bold: "700",
 };
+
+/** hex + alpha → rgba string (palette colours are all hex). */
+export function tint(hex: string, a: number): string {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
 
 export type ThemePreference = "system" | "light" | "dark";
 
