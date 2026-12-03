@@ -397,13 +397,21 @@ export default function Mileage() {
         }
         return (
           <>
-            <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 16, marginBottom: 6, paddingHorizontal: 4 }}>
-              {([["today", "Today"], ["week", "Week"], ["month", "Month"]] as const).map(([k, l]) => (
-                <Pressable key={k} testID={`mileage-period-${k}`} hitSlop={8} onPress={() => setStatPeriod(k)}>
-                  <AppText variant="caption" color={statPeriod === k ? colors.text : colors.dim}
-                    style={{ fontWeight: statPeriod === k ? "600" : "400" }}>{l}</AppText>
-                </Pressable>
-              ))}
+            <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 18, marginBottom: 8, paddingHorizontal: 4 }}>
+              {([["today", "Today"], ["week", "Week"], ["month", "Month"]] as const).map(([k, l]) => {
+                const on = statPeriod === k;
+                return (
+                  <Pressable key={k} testID={`mileage-period-${k}`} hitSlop={8} onPress={() => setStatPeriod(k)}
+                    accessibilityRole="radio" accessibilityState={{ selected: on }}
+                    style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: on ? colors.accent : colors.dim,
+                      alignItems: "center", justifyContent: "center" }}>
+                      {on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent }} /> : null}
+                    </View>
+                    <AppText variant="caption" color={on ? colors.text : colors.dim}>{l}</AppText>
+                  </Pressable>
+                );
+              })}
             </View>
             <ListCard>
               <ListRow label={`Business ${unit}`} value={`${biz.toFixed(1)} ${unit}`} />
