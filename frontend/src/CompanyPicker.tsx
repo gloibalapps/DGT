@@ -39,7 +39,7 @@ export function CompanyPicker({ selected, workType, onChange }:
       <Input testID="company-input" value={text} onChangeText={setText} autoCapitalize="words"
         placeholder="e.g. Uber, 13cabs, Toll Couriers" returnKeyType="done"
         onSubmitEditing={() => { add(text); setText(""); }} />
-      <SecondaryButton testID="company-add" label="Add company" icon="add" disabled={!text.trim()}
+      <SecondaryButton testID="company-add" label="Add platform" icon="add" disabled={!text.trim()}
         style={{ marginTop: 10 }} onPress={() => { add(text); setText(""); }} />
 
       {suggestions.length ? (
