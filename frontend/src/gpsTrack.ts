@@ -88,6 +88,17 @@ export function applyFix(state: DriveState | null, fix: GpsFix): StepResult {
   // Compare with the last point that actually moved the track, not the last
   // ignored duplicate. A second subscription a few hundred ms later is dropped.
   const dtS = (fix.ts - state.lastTs) / 1000;
+  // Fixes went quiet for longer than a stop (screen off, task killed, no
+  // signal). Whatever happened in between is unknown, so never add the
+  // straight line across the gap: keep the km so far and re-anchor here.
+  if (fix.ts - state.lastTs > STOP_GAP_MS) {
+    const fresh = blank(fix);
+    const kept: DriveState = state.armed
+      ? { ...state, anchorLat: fix.lat, anchorLon: fix.lon, anchorTs: fix.ts,
+          lastLat: fix.lat, lastLon: fix.lon, lastTs: fix.ts, lastSpeed: knownSpeed(fix.speed), seenTs: fix.ts }
+      : fresh;
+    return { state: kept, addedKm: 0, armedNow: false, ignored: "gap" };
+  }
   if (fix.ts - state.lastTs < 1500) return { state, addedKm: 0, armedNow: false, ignored: "gap" };
 
   const stepM = metres(state.lastLat, state.lastLon, fix.lat, fix.lon);
