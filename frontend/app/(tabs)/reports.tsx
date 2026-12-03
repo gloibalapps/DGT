@@ -84,7 +84,7 @@ export default function Reports() {
     { key: "all", label: "All" },
     ...((data?.all_providers || []) as string[]).map((p) => ({ key: p, label: p })),
   ];
-  const signColor = (n: number) => (n < 0 ? colors.loss : colors.text);
+  const signColor = (n: number) => (n < 0 ? colors.loss : colors.profit);
 
   return (
     <Screen>
@@ -121,12 +121,12 @@ export default function Reports() {
             <>
               {payCheckOn(profile) || payRuleApplies(profile) ? (
                 <ListCard>
-                  <ListRow testID="reports-ue-guarantee" icon="shield-checkmark-outline" label={PAY_FEATURE}
+                  <ListRow testID="reports-ue-guarantee" icon="shield-checkmark-outline" iconColor={colors.warm} label={PAY_FEATURE}
                     sub={payCheckOn(profile) ? "Engaged-time check, top-up owed & export" : "Minimum pay rules where you drive"} onPress={() => router.push("/guarantee" as any)} />
                 </ListCard>
               ) : null}
               <HeroCard testID="hero-net-profit" label="Net profit (est.)" value={data.tax.taxable_profit} symbol={sym}
-                valueColor={signColor(data.tax.taxable_profit)}>
+                valueColor={signColor(data.tax.taxable_profit)} tone={signColor(data.tax.taxable_profit)}>
                 <AppText variant="caption" color={colors.dim} style={{ fontVariant: ["tabular-nums"] }}>
                   Income {money(data.tax.gross_income)} · Deductions {money(data.tax.total_deductions)}
                 </AppText>
@@ -136,7 +136,7 @@ export default function Reports() {
 
           {tab === "income" ? (
             <>
-              <HeroCard label="Total income" value={data.income.gross} symbol={sym}>
+              <HeroCard label="Total income" value={data.income.gross} symbol={sym} valueColor={colors.profit} tone={colors.profit}>
                 <AppText variant="caption" color={colors.dim}>{data.income.count} transactions</AppText>
               </HeroCard>
               <ListCard>
@@ -155,7 +155,7 @@ export default function Reports() {
 
           {tab === "expenses" ? (
             <>
-              <HeroCard label="Total expenses" value={data.expenses.total + (data.expenses.recurring_gross || 0)} symbol={sym}>
+              <HeroCard label="Total expenses" value={data.expenses.total + (data.expenses.recurring_gross || 0)} symbol={sym} valueColor={colors.loss} tone={colors.loss}>
               </HeroCard>
               <ListCard label="By category">
                 {Object.keys(data.expenses.by_category).length === 0 && !(data.expenses.recurring_gross > 0)
@@ -172,7 +172,7 @@ export default function Reports() {
 
           {tab === "tax" ? (
             <>
-              <HeroCard label="Estimated income tax" value={data.tax.income_tax_est} symbol={sym}>
+              <HeroCard label="Estimated income tax" value={data.tax.income_tax_est} symbol={sym} valueColor={colors.tax} tone={colors.tax}>
                 <AppText variant="caption" color={colors.dim}>Business use {data.tax.business_use_pct}%</AppText>
               </HeroCard>
               <ListCard label="Taxable profit" collapsible summary={money(data.tax.taxable_profit)}>

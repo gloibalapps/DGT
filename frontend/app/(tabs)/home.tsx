@@ -14,7 +14,7 @@ import { storage } from "@/src/utils/storage";
 import { displayDateShort } from "@/src/date";
 import { CATEGORIES, TAX_TREATMENTS } from "@/src/config";
 import {
-  Screen, ScreenHeader, AppText, Spinner, Select, HeroCard, ListCard, ListRow,
+  Screen, ScreenHeader, AppText, Spinner, Select, HeroCard, StatTile, ListCard, ListRow,
   PrimaryButton, SecondaryButton, IconButton, useToast, fmtMoney,
 } from "@/src/ui";
 
@@ -208,17 +208,18 @@ export default function Money_() {
 
       {/* Hero — real earnings */}
       <HeroCard testID="money-hero" label={`Your real earnings · ${periodLabel}`} value={mn.take_home} symbol={symbol}
-        valueColor={mn.take_home < 0 ? colors.loss : colors.text}>
+        valueColor={mn.take_home < 0 ? colors.loss : colors.profit}
+        tone={mn.take_home < 0 ? colors.loss : colors.profit}>
         <AppText variant="caption" color={colors.dim}>
           {kept != null && mn.take_home > 0 ? `Keep rate ${kept}% · ` : ""}after work expenses & estimated tax
         </AppText>
       </HeroCard>
 
-      <ListCard>
-        <ListRow label="Gross earnings" value={fmtMoney(mn.gross, symbol)} />
-        <ListRow label="Work expenses" value={fmtMoney(-mn.expenses, symbol)} />
-        <ListRow label="Estimated tax" value={fmtMoney(-mn.estimated_tax, symbol)} />
-      </ListCard>
+      <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
+        <StatTile testID="money-gross" label="Earnings" value={fmtMoney(mn.gross, symbol)} tone={colors.profit} icon="trending-up" />
+        <StatTile testID="money-expenses" label="Expenses" value={fmtMoney(-mn.expenses, symbol)} tone={colors.loss} icon="trending-down" />
+        <StatTile testID="money-tax" label="Est. tax" value={fmtMoney(-mn.estimated_tax, symbol)} tone={colors.tax} icon="receipt-outline" />
+      </View>
 
       <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
         <PrimaryButton testID="ledger-add-income" tone="income" label="Add income" icon="add" style={{ flex: 1 }}

@@ -7,12 +7,17 @@ import { useTheme, FONT } from "@/src/theme";
 
 // Line icons only; the active tab is shown by colour + weight.
 const ICONS: Record<string, any> = {
-  home: "wallet-outline",
-  trips: "car-outline",
-  reports: "bar-chart-outline",
-  ask: "chatbubble-ellipses-outline",
-  settings: "person-circle-outline",
+  home: "wallet",
+  trips: "car",
+  reports: "bar-chart",
+  ask: "chatbubble-ellipses",
+  settings: "person-circle",
 };
+
+// Each tab keeps the app's colour meaning: money green, reports orange, drive blue, ask purple.
+const TAB_COLOR = (c: any): Record<string, string> => ({
+  home: c.profit, reports: c.warm, trips: c.accent, ask: c.tax, settings: c.accent,
+});
 
 export default function TabsLayout() {
   const { colors } = useTheme();
@@ -25,7 +30,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.accent,
+        tabBarActiveTintColor: TAB_COLOR(colors)[route.name] || colors.accent,
         tabBarInactiveTintColor: colors.dim,
         tabBarStyle: {
           backgroundColor: colors.surface,
@@ -40,7 +45,10 @@ export default function TabsLayout() {
         tabBarLabel: ({ focused, color, children }) => (
           <Text style={{ fontFamily: focused ? FONT.semibold : FONT.regular, fontSize: 12, color, marginTop: 2 }}>{children}</Text>
         ),
-        tabBarIcon: ({ color }) => <Ionicons name={ICONS[route.name] || ICONS.home} size={24} color={color} />,
+        tabBarIcon: ({ color, focused }) => {
+          const base = ICONS[route.name] || ICONS.home;
+          return <Ionicons name={focused ? base : `${base}-outline`} size={24} color={color} />;
+        },
       })}
     >
       <Tabs.Screen name="home" options={{ title: "Log", tabBarButtonTestID: "tab-home" }} />

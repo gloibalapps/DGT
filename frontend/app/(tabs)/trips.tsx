@@ -15,7 +15,7 @@ import { useLocationDisclosure } from "@/src/LocationDisclosure";
 import { startManualDrive, getManualLive, stopManualDrive, ingestManualPoint, isManualRunning, ensureManualUpdates, manualUsesBackgroundTask, type GpsPhase } from "@/src/autotrack";
 import { shouldRestartLocationUpdates } from "@/src/gpsTrack";
 import {
-  Screen, ScreenHeader, Card, AppText, IconButton, Spinner, Field, Select, HeroCard, ListCard, ListRow, SectionLabel,
+  Screen, ScreenHeader, Card, AppText, IconButton, Spinner, Field, Select, HeroCard, StatTile, ListCard, ListRow, SectionLabel,
   EmptyState, PrimaryButton, SecondaryButton, useToast, fmtMoney, Input,
 } from "@/src/ui";
 
@@ -394,11 +394,11 @@ export default function Mileage() {
                 );
               })}
             </View>
-            <ListCard>
-              <ListRow label={`Business ${unit}`} value={`${biz.toFixed(1)} ${unit}`} />
-              <ListRow label={`Private ${unit}`} value={`${priv.toFixed(1)} ${unit}`} />
-              <ListRow label="Business use" value={`${pct}%`} />
-            </ListCard>
+            <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
+              <StatTile label={`Business ${unit}`} value={`${biz.toFixed(1)} ${unit}`} tone={colors.accent} icon="briefcase-outline" />
+              <StatTile label={`Private ${unit}`} value={`${priv.toFixed(1)} ${unit}`} tone={colors.dim} icon="person-outline" />
+              <StatTile label="Business use" value={`${pct}%`} tone={colors.accent} icon="pie-chart-outline" />
+            </View>
           </>
         );
       })()}
