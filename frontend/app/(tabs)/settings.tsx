@@ -25,7 +25,6 @@ import {
 import { getAutoBackupSchedule, setAutoBackupSchedule, DEFAULT_SCHEDULE, type AutoBackupSchedule } from "@/src/backup";
 import { connectDrive, runBackupAndWait, backupErrorText, backupStaleness, type BackupStatus } from "@/src/backup";
 import { CompanyPicker } from "@/src/CompanyPicker";
-import { PlatformDetailsEditor } from "@/src/PlatformDetails";
 import { ueEnabled } from "@/src/ueParse";
 import { payCheckSupported, PAY_FEATURE } from "@/src/payRules";
 import { isoToAU } from "@/src/date";
@@ -374,16 +373,6 @@ export default function Settings() {
         <View style={{ paddingVertical: 12 }}>
           <CompanyPicker selected={profile.platforms} workType={profile.work_type}
             onChange={(next) => updateProfile({ platforms: next })} />
-        </View>
-      </ListCard>
-
-      {/* How you work with each company */}
-      <ListCard label="Contract details" collapsible summary={profile.platforms.length ? `${profile.platforms.length} compan${profile.platforms.length === 1 ? "y" : "ies"}` : "None"}>
-        <View style={{ paddingVertical: 8 }}>
-          {profile.platforms.length ? (
-            <PlatformDetailsEditor platforms={profile.platforms} details={profile.platform_details || {}}
-              onChange={(d) => updateProfile({ platform_details: d } as any)} />
-          ) : <AppText variant="caption" color={colors.dim}>Add a platform under Work platforms first.</AppText>}
         </View>
       </ListCard>
 
