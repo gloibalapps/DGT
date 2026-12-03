@@ -15,12 +15,12 @@ export function CompanyPicker({ selected, workType, onChange }:
     const n = raw.trim().slice(0, 40);
     if (n && !has(n)) onChange([...selected, n]);
   };
-  const suggestions = platformsForWorkType(workType as any).map((p) => p.name).filter((n) => !has(n));
+  const suggestions = platformsForWorkType(workType as any).map((p) => p.name).filter((n) => n !== "Other" && !has(n));
   return (
     <View>
       {selected.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-          {selected.map((n) => (
+          {selected.filter((n) => n !== "Other").map((n) => (
             <Pressable key={n} testID={`company-${n}`} onPress={() => onChange(selected.filter((x) => x !== n))}
               accessibilityLabel={`Remove ${n}`}
               style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 14, paddingRight: 10, paddingVertical: 9,
