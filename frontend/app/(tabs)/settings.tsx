@@ -479,9 +479,22 @@ export default function Settings() {
             </Field>
           ) : null}
           <Field label="Week starts on" hint="Used for your weekly total, goal and insights.">
-            <Select testID="set-weekstart" title="Week starts on" value={String(profile.week_start ?? 0)}
-              options={WEEK_DAYS.map((d) => ({ key: String(d.key), label: d.label }))}
-              onChange={(k) => updateProfile({ week_start: Number(k) } as any)} />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 12 }}>
+              {WEEK_DAYS.map((d) => {
+                const on = (profile.week_start ?? 0) === d.key;
+                return (
+                  <Pressable key={d.key} testID={`set-weekstart-${d.key}`} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                    hitSlop={6} onPress={() => updateProfile({ week_start: d.key } as any)}
+                    style={{ width: "50%", flexDirection: "row", alignItems: "center", gap: 10 }}>
+                    <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? colors.accent : colors.dim,
+                      alignItems: "center", justifyContent: "center" }}>
+                      {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} /> : null}
+                    </View>
+                    <AppText variant="body" color={on ? colors.text : colors.dim}>{d.label}</AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
           </Field>
         </View>
       </ListCard>
