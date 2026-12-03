@@ -305,14 +305,14 @@ export default function UEJobs() {
 
       {scannedNote ? (
         <AppText variant="caption" color={colors.dim} style={{ marginBottom: 12 }}>
-          Amounts on Uber’s list can include a tip. Enter a tip on the row to leave it out of the Minimum Pay Guarantee, or open the trip in Uber. Nothing is saved until you tap Save.
+          Amounts on Uber’s list can include a tip. Enter a tip on the row to leave it out of your minimum guarantee, or open the trip in Uber. Nothing is saved until you tap Save.
         </AppText>
       ) : null}
 
       <Field label="Date for new jobs" hint="Stays set until you change it.">
         <DateField testID="ue-new-date" value={newDate} onChange={changeNewDate} maxToday />
       </Field>
-      <Field label="Food app for new jobs" hint="Only Uber Eats jobs count toward the Minimum Pay Guarantee for now.">
+      <Field label="Food app for new jobs" hint="Only Uber Eats jobs count toward your minimum guarantee for now.">
         <Select testID="ue-new-platform" title="Food app" value={newPlat} onChange={changeNewPlat}
           options={FOOD_PLATFORMS.map((p) => ({ key: p, label: p }))} />
       </Field>
