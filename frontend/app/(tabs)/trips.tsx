@@ -342,18 +342,18 @@ export default function Mileage() {
           </View>
         </Card>
       ) : tracking ? (
-        <Card testID="gps-live-card" style={{ marginBottom: 16, padding: 20, paddingBottom: 8 }}>
+        <Card testID="gps-live-card" style={{ marginBottom: 16, padding: 20, paddingBottom: 8, backgroundColor: colors.profit + "1F", borderWidth: 1, borderColor: colors.profit + "73" }}>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             <PulsingDot color={colors.profit} />
-            <AppText variant="label" color={colors.dim}>GPS tracking active</AppText>
+            <AppText variant="label" color={colors.profit}>GPS tracking active</AppText>
           </View>
           <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 4 }}>
-            <AppText style={{ fontFamily: FONT.dash, fontSize: 64, lineHeight: 68, color: colors.text, fontVariant: ["tabular-nums"] }}>
+            <AppText style={{ fontFamily: FONT.dash, fontSize: 64, lineHeight: 68, color: colors.profit, fontVariant: ["tabular-nums"] }}>
               {dist > 0 ? (dist * cal).toFixed(1) : "0.0"}
             </AppText>
-            <AppText variant="bodySemi" color={colors.dim} style={{ marginLeft: 6 }}>{unit}</AppText>
+            <AppText variant="bodySemi" color={colors.profit} style={{ marginLeft: 6 }}>{unit}</AppText>
           </View>
-          <AppText variant="caption" color={colors.dim} style={{ fontVariant: ["tabular-nums"] }}>
+          <AppText variant="caption" color={colors.text} style={{ fontVariant: ["tabular-nums"] }}>
             {gpsPhase === "denied" ? "Location permission denied · " : gpsPhase === "fix"
               ? `GPS ± ${Math.round(gpsAcc ?? 0)} m · `
               : "Waiting for a GPS fix · "}
