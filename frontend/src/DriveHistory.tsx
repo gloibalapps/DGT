@@ -48,7 +48,8 @@ export function DriveHistory() {
         <ListRow testID="mileage-export" icon="download-outline" label="Motor vehicle report"
           sub={trips.length ? undefined : "Add a trip or start a GPS drive first"} onPress={trips.length ? exportReport : undefined} />
       </ListCard>
-      <ListCard label={`Driving history · ${trips.length} trip${trips.length === 1 ? "" : "s"}`}>
+      <ListCard collapsible defaultOpen={false} label="Driving history"
+        summary={`${trips.length} trip${trips.length === 1 ? "" : "s"}`}>
         {trips.length === 0 ? <ListRow label="No trips recorded" sub="Add a trip or start a GPS drive to build your logbook." /> : null}
         {trips.map((t) => (
           <ListRow key={t.id} testID={`trip-${t.id}`}
