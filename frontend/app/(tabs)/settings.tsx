@@ -9,7 +9,6 @@ import { useStore } from "@/src/store";
 import { useAuth } from "@/src/auth";
 import { FALLBACK_PLANS } from "@/src/PaywallScreen";
 import { useSubscription } from "@/src/subscription";
-import { FALLBACK_PLANS } from "@/src/PaywallScreen";
 import { api, resetLocalProfileId } from "@/src/api";
 import { useLocationDisclosure } from "@/src/LocationDisclosure";
 import {
