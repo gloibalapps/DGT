@@ -116,7 +116,7 @@ export default function Manual() {
       lines: [
         "On the Log tab, tap Add income or Add expense to log an entry.",
         "Tag each expense with a category (fuel, tolls, vehicle, phone, other) and the vehicle it belongs to.",
-        "Tap Scan receipt and GigTax reads the amount and supplier for you. Use Log hours to record time online. Track your minimum guarantee checks your delivery earnings against the legal minimum pay for engaged time. It runs for Australian food delivery (Fair Work Commission order, from 17 Aug 2026) and shows the rules that apply in other countries. Rideshare is not covered in Australia.",
+        "Tap Scan receipt and GigTax reads the amount and supplier for you. Use Log hours to record time online. Minimum guarantee checks your delivery earnings against the legal minimum pay for engaged time. It runs for Australian food delivery (Fair Work Commission order, from 17 Aug 2026) and shows the rules that apply in other countries. Rideshare is not covered in Australia.",
         "To delete a scanned receipt photo, open the expense, tap \u201CRemove photo\u201D under the image, then Save — the expense stays, the photo goes.",
         ...(isUS ? [] : ["Rideshare (passengers): enter the FULL passenger fare before the platform's commission — GST is worked out on the whole fare. Log the platform's commission separately as an expense so you still claim it (and its GST credit)."]),
         "Tap the History header to expand your entries for the selected period; tap any entry to edit or delete it.",
