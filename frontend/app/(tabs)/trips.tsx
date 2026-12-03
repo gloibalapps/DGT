@@ -304,7 +304,7 @@ export default function Mileage() {
       {pendingTag != null ? (
         <Card style={{ marginBottom: 16, padding: 20 }}>
           <AppText variant="label" color={colors.dim}>Drive finished</AppText>
-          <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "center", marginTop: 4 }}>
             <AppText style={{ fontFamily: FONT.dash, fontSize: 64, lineHeight: 68, color: colors.text, fontVariant: ["tabular-nums"] }}>{pendingTag}</AppText>
             <AppText variant="bodySemi" color={colors.dim} style={{ marginLeft: 6 }}>{unit}</AppText>
           </View>
@@ -323,8 +323,8 @@ export default function Mileage() {
           </View>
         </Card>
       ) : tracking ? (
-        <Card testID="gps-live-card" style={{ marginBottom: 16, padding: 20, paddingBottom: 8, backgroundColor: colors.profit + "1F", borderWidth: 1, borderColor: colors.profit + "73" }}>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <Card testID="gps-live-card" style={{ marginBottom: 16, padding: 20, paddingBottom: 8, alignItems: "center", backgroundColor: colors.profit + "1F", borderWidth: 1, borderColor: colors.profit + "73" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
             <PulsingDot color={colors.profit} />
             <AppText variant="label" color={colors.profit}>GPS tracking active</AppText>
           </View>
@@ -334,14 +334,14 @@ export default function Mileage() {
             </AppText>
             <AppText variant="bodySemi" color={colors.profit} style={{ marginLeft: 6 }}>{unit}</AppText>
           </View>
-          <AppText variant="caption" color={colors.text} style={{ fontVariant: ["tabular-nums"] }}>
+          <AppText variant="caption" color={colors.text} style={{ fontVariant: ["tabular-nums"], textAlign: "center" }}>
             {gpsPhase === "denied" ? "Location permission denied · " : gpsPhase === "fix"
               ? `GPS ± ${Math.round(gpsAcc ?? 0)} m · `
               : "Waiting for a GPS fix · "}
             Started {startedAtStr()} · {fmtElapsed(elapsedSec)}
             {activeVehicle ? ` · ${activeVehicle.registration || activeVehicle.make_model || "Vehicle"}` : ""}
           </AppText>
-          <SecondaryButton testID="gps-stop" label="End drive" tone="danger" onPress={stopShift} style={{ marginTop: 8 }} />
+          <SecondaryButton testID="gps-stop" label="End drive" tone="danger" onPress={stopShift} style={{ marginTop: 8, alignSelf: "stretch" }} />
         </Card>
       ) : (
         <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
@@ -378,7 +378,7 @@ export default function Mileage() {
         }
         return (
           <>
-            <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 18, marginBottom: 8, paddingHorizontal: 4 }}>
+            <View style={{ flexDirection: "row", justifyContent: "center", gap: 18, marginBottom: 12, paddingHorizontal: 4 }}>
               {([["today", "Today"], ["week", "Week"], ["month", "Month"]] as const).map(([k, l]) => {
                 const on = statPeriod === k;
                 return (

@@ -229,9 +229,9 @@ export function HeroCard({ label, value, symbol = "$", valueColor, children, tes
     ? { backgroundColor: tint(tone, colors.mode === "dark" ? 0.12 : 0.09), borderColor: tint(tone, 0.4), borderLeftWidth: 4, borderLeftColor: tone }
     : null;
   return (
-    <Card testID={testID} style={[{ padding: 20, marginBottom: 16 }, toneStyle]}>
-      <AppText variant="label" color={colors.dim}>{label}</AppText>
-      <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 4 }}>
+    <Card testID={testID} style={[{ padding: 20, marginBottom: 16, alignItems: "center" }, toneStyle]}>
+      <AppText variant="label" color={colors.dim} style={{ textAlign: "center" }}>{label}</AppText>
+      <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "center", marginTop: 4 }}>
         {display != null ? (
           <Text style={{ fontFamily: FONT.dash, fontSize: 48, color: valueColor || colors.text, fontVariant: ["tabular-nums"], letterSpacing: -0.5 }}
             numberOfLines={1}>{display}</Text>
@@ -240,7 +240,7 @@ export function HeroCard({ label, value, symbol = "$", valueColor, children, tes
         )}
         {unit ? <AppText variant="bodySemi" color={colors.dim} style={{ marginLeft: 6 }}>{unit}</AppText> : null}
       </View>
-      {children ? <View style={{ marginTop: 6 }}>{children}</View> : null}
+      {children ? <View style={{ marginTop: 6, alignItems: "center" }}>{children}</View> : null}
     </Card>
   );
 }
@@ -252,15 +252,16 @@ export function StatTile({ label, value, tone, icon, testID, style }:
   const { colors } = useTheme();
   return (
     <View testID={testID} style={[{
-      flex: 1, borderRadius: 18, padding: 12, borderWidth: 1,
+      flex: 1, minWidth: 0, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 8, borderWidth: 1,
+      alignItems: "center", justifyContent: "center", overflow: "hidden",
       backgroundColor: tint(tone, colors.mode === "dark" ? 0.14 : 0.10), borderColor: tint(tone, 0.35),
     }, style]}>
-      <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 6, maxWidth: "100%" }}>
         {icon ? <Ionicons name={icon} size={14} color={tone} style={{ marginRight: 5 }} /> : null}
-        <AppText variant="caption" color={colors.dim} numberOfLines={1}>{label}</AppText>
+        <AppText variant="caption" color={colors.dim} numberOfLines={1} style={{ flexShrink: 1, textAlign: "center" }}>{label}</AppText>
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}
-        style={{ fontFamily: FONT.dash, fontSize: 30, color: tone, fontVariant: ["tabular-nums"], letterSpacing: -0.3 }}>{value}</Text>
+        style={{ fontFamily: FONT.dash, fontSize: 28, lineHeight: 34, textAlign: "center", color: tone, fontVariant: ["tabular-nums"], letterSpacing: -0.3, maxWidth: "100%" }}>{value}</Text>
     </View>
   );
 }
