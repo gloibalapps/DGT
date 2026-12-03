@@ -395,9 +395,9 @@ export default function Mileage() {
               })}
             </View>
             <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
-              <StatTile label={`Business ${unit}`} value={`${biz.toFixed(1)} ${unit}`} tone={colors.accent} icon="briefcase-outline" />
-              <StatTile label={`Private ${unit}`} value={`${priv.toFixed(1)} ${unit}`} tone={colors.dim} icon="person-outline" />
-              <StatTile label="Business use" value={`${pct}%`} tone={colors.accent} icon="pie-chart-outline" />
+              <StatTile label="Business" value={`${biz.toFixed(1)} ${unit}`} tone={colors.accent} icon="briefcase-outline" />
+              <StatTile label="Private" value={`${priv.toFixed(1)} ${unit}`} tone={colors.dim} icon="person-outline" />
+              <StatTile label="Use" value={`${pct}%`} tone={colors.accent} icon="pie-chart-outline" />
             </View>
           </>
         );

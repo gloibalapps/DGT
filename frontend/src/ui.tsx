@@ -259,8 +259,8 @@ export function StatTile({ label, value, tone, icon, testID, style }:
         {icon ? <Ionicons name={icon} size={14} color={tone} style={{ marginRight: 5 }} /> : null}
         <AppText variant="caption" color={colors.dim} numberOfLines={1}>{label}</AppText>
       </View>
-      <AppText variant="bodySemi" color={tone} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}
-        style={{ fontSize: 20, fontVariant: ["tabular-nums"] }}>{value}</AppText>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}
+        style={{ fontFamily: FONT.dash, fontSize: 30, color: tone, fontVariant: ["tabular-nums"], letterSpacing: -0.3 }}>{value}</Text>
     </View>
   );
 }
