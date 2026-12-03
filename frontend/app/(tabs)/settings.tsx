@@ -37,12 +37,16 @@ export default function Settings() {
   const { isActive: subActive, managed: subManaged, presentCustomerCenter, server: subServer, expired: subExpired, plans: subPlans } = useSubscription();
   const priceLine = [...(subPlans.length ? subPlans : FALLBACK_PLANS)].sort((a, b) => (a.period === "year" ? -1 : 1))
     .map((p) => `${p.title} ${p.price}`).join(" · ");
+  const ySub = (subPlans.length ? subPlans : FALLBACK_PLANS);
+  const yv = parseFloat((ySub.find((p) => p.period === "year")?.price || "").replace(/[^\d.]/g, ""));
+  const mv = parseFloat((ySub.find((p) => p.period === "month")?.price || "").replace(/[^\d.]/g, ""));
+  const saving = yv && mv && yv < mv * 12 ? Math.round((1 - yv / (mv * 12)) * 100) : 0;
   const subSub = subActive || subServer?.state === "active" ? "Your subscription is active"
     : subExpired ? "Free trial ended · read-only until you subscribe"
     : subServer?.state === "trial" && subServer.days_left != null
       ? `14-day free trial · ${subServer.days_left} day${subServer.days_left === 1 ? "" : "s"} left`
       : "14-day free trial · cancel anytime";
-  const subDetail = subActive || subServer?.state === "active" ? subSub : `${subSub}\n${priceLine}`;
+  const subDetail = subActive || subServer?.state === "active" ? subSub : `${subSub}\n${priceLine}${saving ? ` · Save ${saving}% yearly` : ""}`;
   const { show } = useToast();
   const router = useRouter();
 
@@ -366,7 +370,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Companies you drive for */}
-      <ListCard label="Companies" collapsible summary={profile.platforms.length ? `${profile.platforms.length} added` : "None yet"}>
+      <ListCard label="Work platforms" collapsible summary={profile.platforms.length ? `${profile.platforms.length} added` : "None yet"}>
         <View style={{ paddingVertical: 12 }}>
           <CompanyPicker selected={profile.platforms} workType={profile.work_type}
             onChange={(next) => updateProfile({ platforms: next })} />
@@ -379,7 +383,7 @@ export default function Settings() {
           {profile.platforms.length ? (
             <PlatformDetailsEditor platforms={profile.platforms} details={profile.platform_details || {}}
               onChange={(d) => updateProfile({ platform_details: d } as any)} />
-          ) : <AppText variant="caption" color={colors.dim}>Add a company under Companies first.</AppText>}
+          ) : <AppText variant="caption" color={colors.dim}>Add a platform under Work platforms first.</AppText>}
         </View>
       </ListCard>
 
