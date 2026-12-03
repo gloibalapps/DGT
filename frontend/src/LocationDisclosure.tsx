@@ -12,7 +12,7 @@ import { setBackgroundDisclosure } from "@/src/autotrack";
 
 export const DISCLOSURE_TITLE = "Drivers Gig Tax uses your location in the background";
 export const DISCLOSURE_BODY =
-  "Drivers Gig Tax collects location data to enable automatic drive detection and to record your mileage logbook, " +
+  "Drivers Gig Tax collects location data to record your mileage logbook while you track a drive, " +
   "even when the app is closed or not in use.";
 export const DISCLOSURE_DETAIL = [
   "Location is used only on your phone to measure each drive's distance. We save the distance and start/end times, not your GPS route, and we never use location for ads or sell it.",

@@ -12,7 +12,7 @@ import { displayDateShort } from "@/src/date";
 import { storage } from "@/src/utils/storage";
 import { OdometerCheck } from "@/src/OdometerCheck";
 import { useLocationDisclosure } from "@/src/LocationDisclosure";
-import { getPendingDrives, clearPendingDrive, PendingDrive, startManualDrive, getManualLive, stopManualDrive, ingestManualPoint, isManualRunning, ensureManualUpdates, manualUsesBackgroundTask, type GpsPhase } from "@/src/autotrack";
+import { startManualDrive, getManualLive, stopManualDrive, ingestManualPoint, isManualRunning, ensureManualUpdates, manualUsesBackgroundTask, type GpsPhase } from "@/src/autotrack";
 import { shouldRestartLocationUpdates } from "@/src/gpsTrack";
 import {
   Screen, ScreenHeader, Card, AppText, IconButton, Spinner, Field, Select, HeroCard, ListCard, ListRow, SectionLabel,
@@ -28,7 +28,6 @@ export default function Mileage() {
   const router = useRouter();
   const [trips, setTrips] = useState<TripT[]>([]);
   const [tm, setTm] = useState<any>(null);
-  const [autoDrives, setAutoDrives] = useState<PendingDrive[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -137,10 +136,10 @@ export default function Mileage() {
 
   const load = useCallback(async () => {
     try {
-      const [t, m, a] = await Promise.all([
-        api.listTrips(), api.taxMileage(todayISO()), getPendingDrives(),
+      const [t, m] = await Promise.all([
+        api.listTrips(), api.taxMileage(todayISO()),
       ]);
-      setTrips(t); setTm(m); setAutoDrives(a);
+      setTrips(t); setTm(m);
     } catch {
       show("Couldn't load mileage", "error");
     } finally {
@@ -237,24 +236,6 @@ export default function Mileage() {
       if (/^409/.test(e?.message || "")) {
         show("This drive overlaps a trip already logged — not saved twice", "info");
         setPendingTag(null); setPendingRawKm(null); setOdoInput(""); setHistoryOpen(true); load();
-      } else show("Couldn't save trip — try again", "error");
-    } finally { setSavingTrip(false); }
-  };
-
-  const classifyAuto = async (d: PendingDrive, type: "business" | "personal") => {
-    if (savingTrip) return;
-    setSavingTrip(true);
-    try {
-      await api.addTrip({ date: d.date, distance_km: Math.round(d.distance_km * cal * 10) / 10, duration_min: Math.max(0, Math.round((d.end_ts - d.start_ts) / 60000)), type, source: "gps", vehicle_id: activeVehicleId,
-        start_time: new Date(d.start_ts).toISOString(), end_time: new Date(d.end_ts).toISOString() });
-      await clearPendingDrive(d.id);
-      show(`${d.distance_km} km logged`, "success");
-      setHistoryOpen(true); refresh(); load();
-    } catch (e: any) {
-      if (/^409/.test(e?.message || "")) {
-        await clearPendingDrive(d.id);
-        show("Already logged — this drive overlaps an existing trip", "info");
-        load();
       } else show("Couldn't save trip — try again", "error");
     } finally { setSavingTrip(false); }
   };
@@ -434,25 +415,6 @@ export default function Mileage() {
           {odo?.warning ? <ListRow icon="warning-outline" iconColor={colors.warm} label={odo.warning} /> : null}
         </ListCard>
       ) : null}
-
-      {/* ---- Auto-detected drives ---- */}
-      {autoDrives.length > 0 && (
-        <View style={{ marginBottom: 16 }}>
-          <SectionLabel text={`${autoDrives.length} detected drive${autoDrives.length > 1 ? "s" : ""} to classify`} style={{ marginLeft: 4 }} />
-          {autoDrives.map((d) => (
-            <Card key={d.id} testID={`auto-drive-${d.id}`} style={{ marginBottom: 12 }}>
-              <AppText variant="bodySemi" style={{ fontVariant: ["tabular-nums"] }}>{d.distance_km} {unit}</AppText>
-              <AppText variant="caption" color={colors.dim} style={{ marginBottom: 12, fontVariant: ["tabular-nums"] }}>
-                {displayDateShort(d.date)} · Start {hm(d.start_ts)} · Finish {hm(d.end_ts)}
-              </AppText>
-              <View style={{ flexDirection: "row", gap: 12 }}>
-                <PrimaryButton testID={`auto-business-${d.id}`} label="Business" disabled={savingTrip} onPress={() => classifyAuto(d, "business")} style={{ flex: 1 }} />
-                <SecondaryButton testID={`auto-personal-${d.id}`} label="Private" disabled={savingTrip} onPress={() => classifyAuto(d, "personal")} style={{ flex: 1 }} />
-              </View>
-            </Card>
-          ))}
-        </View>
-      )}
 
       {disclosure.element}
     </Screen>

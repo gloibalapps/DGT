@@ -15,7 +15,7 @@ import { AuthProvider, useAuth } from "@/src/auth";
 import { SubscriptionProvider, useSubscription } from "@/src/subscription";
 import PaywallScreen from "@/src/PaywallScreen";
 import LoginScreen from "@/src/LoginScreen";
-import { syncAutotrack } from "@/src/autotrack";
+import { disableAutotrack } from "@/src/autotrack";
 import DupePreview from "./dupe-preview";
 
 // Any screen error shows a recoverable "Try again" screen instead of closing the app.
@@ -113,7 +113,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     // Defer non-UI work so it doesn't compete with the first screen's data load.
-    const t1 = setTimeout(() => { syncAutotrack(); }, 1500);
+    const t1 = setTimeout(() => { disableAutotrack().catch(() => {}); }, 1500);
     return () => clearTimeout(t1);
   }, []);
 
