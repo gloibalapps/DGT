@@ -343,7 +343,7 @@ export default function Settings() {
         </View>
       </ListCard>
 
-      {/* Minimum Pay Check */}
+      {/* Minimum Pay Guarantee */}
       <ListCard label={PAY_FEATURE} collapsible summary={payCheckSupported(profile) ? (ueEnabled(profile) ? "On" : "Off") : "Info"}>
         {payCheckSupported(profile) ? (
           <>
