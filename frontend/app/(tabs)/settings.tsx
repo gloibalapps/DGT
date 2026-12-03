@@ -11,9 +11,6 @@ import { FALLBACK_PLANS } from "@/src/PaywallScreen";
 import { useSubscription } from "@/src/subscription";
 import { api, resetLocalProfileId } from "@/src/api";
 import { useLocationDisclosure } from "@/src/LocationDisclosure";
-import {
-  isAutotrackEnabled, enableAutotrack, disableAutotrack,
-} from "@/src/autotrack";
 import * as IntentLauncher from "expo-intent-launcher";
 import {
   WORK_TYPES, PLATFORMS, platformsForWorkType, US_STATES, US_NO_INCOME_TAX_STATES, COUNTRIES, WEEK_DAYS, countryFlag,
@@ -51,7 +48,6 @@ export default function Settings() {
 
   const [bizPct, setBizPct] = useState<number | null>(null);
   const [customPlatform, setCustomPlatform] = useState("");
-  const [autoOn, setAutoOn] = useState(false);
   const [name, setName] = useState("");
 
   const [backup, setBackup] = useState<BackupStatus | null>(null);
@@ -181,38 +177,9 @@ export default function Settings() {
     } catch { /* ignore */ }
   }, []);
   useFocusEffect(useCallback(() => () => closeAllListCards(), []));
-  useFocusEffect(useCallback(() => { loadPct(); isAutotrackEnabled().then(setAutoOn); loadBackup(); }, [loadPct, version, loadBackup]));
+  useFocusEffect(useCallback(() => { loadPct(); loadBackup(); }, [loadPct, version, loadBackup]));
 
   const disclosure = useLocationDisclosure();
-
-  const toggleAuto = async () => {
-    if (autoOn) {
-      await disableAutotrack();
-      setAutoOn(false);
-      show("Automatic drive detection turned off", "info");
-      return;
-    }
-    let res = await enableAutotrack();
-    if (res.reason === "disclosure") {
-      // Prominent disclosure BEFORE any location system prompt.
-      if (!(await disclosure.ask())) {
-        show("Auto detection stays off — you can still add trips or track a drive with the app open", "info");
-        return;
-      }
-      res = await enableAutotrack();
-    }
-    if (res.ok) {
-      setAutoOn(true);
-      show("Auto detection on — drives log themselves", "success");
-    } else if (res.reason === "unsupported") {
-      show("Auto tracking needs a native build — not Expo Go or web preview", "error");
-    } else if (res.canAskAgain === false) {
-      show("Open Settings → Location and choose “Allow all the time” to detect drives in the background", "error");
-      Linking.openSettings();
-    } else {
-      show("Background location is required — please allow it to detect drives", "error");
-    }
-  };
 
   const openBatterySettings = async () => {
     try { await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.IGNORE_BATTERY_OPTIMIZATION_SETTINGS); }
@@ -399,9 +366,7 @@ export default function Settings() {
       </ListCard>
 
       {/* Tracking */}
-      <ListCard label="Tracking" collapsible summary={autoOn ? "Auto-detect on" : "Auto-detect off"}>
-        <ListRow label="Detect drives automatically" sub="Logs each drive in the background; tag it Business or Private later."
-          right={<Toggle testID="autotrack-toggle" value={autoOn} onChange={toggleAuto} />} />
+      <ListCard label="Tracking" collapsible summary="Start / stop">
         {Platform.OS === "android" ? (
           <ListRow testID="battery-optimization" label="Battery & background tracking"
             sub="Allow GigTax to run without battery limits so tracking isn't stopped." onPress={openBatterySettings} />
