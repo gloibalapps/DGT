@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { View, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/src/theme";
-import { platformsForWorkType } from "@/src/config";
 import { AppText, Input, SecondaryButton } from "@/src/ui";
 
 /** Everyone you drive or deliver for: chosen companies as chips, a free-text add box, and quick-add suggestions. */
@@ -15,7 +14,6 @@ export function CompanyPicker({ selected, workType, onChange }:
     const n = raw.trim().slice(0, 40);
     if (n && !has(n)) onChange([...selected, n]);
   };
-  const suggestions = platformsForWorkType(workType as any).map((p) => p.name).filter((n) => n !== "Other" && !has(n));
   return (
     <View>
       {selected.length ? (
@@ -41,22 +39,6 @@ export function CompanyPicker({ selected, workType, onChange }:
         onSubmitEditing={() => { add(text); setText(""); }} />
       <SecondaryButton testID="company-add" label="Add platform" icon="add" disabled={!text.trim()}
         style={{ marginTop: 10 }} onPress={() => { add(text); setText(""); }} />
-
-      {suggestions.length ? (
-        <View style={{ marginTop: 16 }}>
-          <AppText variant="caption" color={colors.dim} style={{ marginBottom: 8 }}>Quick add</AppText>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {suggestions.map((n) => (
-              <Pressable key={n} testID={`company-suggest-${n}`} onPress={() => add(n)}
-                style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 12, paddingVertical: 8,
-                  borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-                <Ionicons name="add" size={14} color={colors.dim} />
-                <AppText variant="caption" color={colors.text}>{n}</AppText>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      ) : null}
     </View>
   );
 }
