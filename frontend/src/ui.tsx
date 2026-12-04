@@ -124,7 +124,15 @@ export function ScreenHeader({ title, right }:
   return (
     <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, minHeight: 52,
       flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-      <View style={{ flex: 1 }}>{title ? <AppText variant="title" numberOfLines={1}>{title}</AppText> : null}</View>
+      <View style={{ flex: 1 }}>
+        {title ? <AppText variant="title" numberOfLines={1}>{title}</AppText>
+          : (() => {
+            const h = new Date().getHours();
+            const hello = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+            const who = String((profile as any)?.driver_name || "").trim();
+            return <AppText testID="header-greeting" variant="bodySemi" numberOfLines={1}>{who ? `${hello}, ${who}` : hello}</AppText>;
+          })()}
+      </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         {right}
         <ThemeToggleButton />
