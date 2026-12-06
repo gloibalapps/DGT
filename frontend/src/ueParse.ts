@@ -106,6 +106,8 @@ export function missingFields(j: UEJob): string[] {
   return miss;
 }
 
+/** The Fair Work minimum standards order commenced Monday 17 Aug 2026 — the first 21-day cycle starts here. */
+export const GUARANTEE_START = "2026-08-17";
 const ANCHOR = Date.UTC(2026, 9, 19);
 const DAY_MS = 86400000;
 const FOUR_AM = 4 * 60;
