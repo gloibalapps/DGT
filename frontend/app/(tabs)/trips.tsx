@@ -338,16 +338,19 @@ export default function Mileage() {
           </View>
         </Card>
       ) : tracking ? (
-        <Card testID="gps-live-card" style={{ marginBottom: 16, padding: 20, paddingBottom: 8, alignItems: "center", backgroundColor: colors.profit + "1F", borderWidth: 1, borderColor: colors.profit + "73" }}>
+        <Card testID="gps-live-card" style={{ marginBottom: 16, padding: 20, paddingBottom: 8, alignItems: "center", backgroundColor: colors.profit + "1F", borderWidth: 1, borderColor: colors.profit + "73", overflow: "hidden" }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
             <PulsingDot color={colors.profit} />
             <AppText variant="label" color={colors.profit}>GPS tracking active</AppText>
           </View>
-          <View style={{ flexDirection: "row", alignItems: "baseline", marginTop: 4 }}>
+          <View style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", height: 130 }}>
+            <BreathingRings color={colors.profit} />
+          <View style={{ flexDirection: "row", alignItems: "baseline" }}>
             <AppText style={{ fontFamily: FONT.dash, fontSize: 64, lineHeight: 68, color: colors.profit, fontVariant: ["tabular-nums"] }}>
               {dist > 0 ? (dist * cal).toFixed(1) : "0.0"}
             </AppText>
             <AppText variant="bodySemi" color={colors.profit} style={{ marginLeft: 6 }}>{unit}</AppText>
+          </View>
           </View>
           <AppText variant="caption" color={colors.text} style={{ fontVariant: ["tabular-nums"], textAlign: "center" }}>
             {gpsPhase === "denied" ? "Location permission denied · " : gpsPhase === "fix"
@@ -433,6 +436,30 @@ export default function Mileage() {
 
       {disclosure.element}
     </Screen>
+  );
+}
+
+function BreathingRings({ color }: { color: string }) {
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(t, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(t, { toValue: 0, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [t]);
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", alignItems: "center", justifyContent: "center" }}>
+      {[110, 170, 230].map((size, i) => (
+        <Animated.View key={size} style={{
+          position: "absolute", width: size, height: size, borderRadius: size / 2,
+          borderWidth: 1, borderColor: color,
+          opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0.12 + i * 0.0, 0.4 - i * 0.1] }),
+          transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.92 - i * 0.02, 1.06 + i * 0.03] }) }],
+        }} />
+      ))}
+    </View>
   );
 }
 
