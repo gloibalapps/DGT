@@ -417,6 +417,15 @@ export default function Mileage() {
               <StatTile label="Private" value={`${priv.toFixed(1)} ${unit}`} tone={colors.dim} icon="person-outline" />
               <StatTile label="Use" value={`${pct}%`} tone={colors.accent} icon="pie-chart-outline" />
             </View>
+            {!tracking && profile?.country === "AU" && unit === "km" ? (
+              <View testID="deduction-pill" style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 16,
+                paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.profit + "1F", borderWidth: 1, borderColor: colors.profit + "59" }}>
+                <Ionicons name="leaf-outline" size={14} color={colors.profit} />
+                <AppText variant="caption" color={colors.profit}>
+                  Tax deduction earned · A${(biz * 0.91).toFixed(2)}
+                </AppText>
+              </View>
+            ) : null}
           </>
         );
       })()}
