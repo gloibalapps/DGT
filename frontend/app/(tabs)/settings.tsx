@@ -365,17 +365,17 @@ export default function Settings() {
         )}
       </ListCard>
 
-      {/* Tracking */}
-      <ListCard label="Tracking" collapsible summary="Start / stop">
-        {Platform.OS === "android" ? (
+      {/* GPS and battery (Android only — nothing else to show elsewhere) */}
+      {Platform.OS === "android" ? (
+        <ListCard label="GPS and battery" collapsible summary="Background tracking">
           <ListRow testID="battery-optimization" label="Battery & background tracking"
             sub="Allow GigTax to run without battery limits so tracking isn't stopped." onPress={openBatterySettings} />
-        ) : null}
-        <ListRow label="Business use (this FY)" sub="From your tagged trips — read-only" value={bizPct == null ? "—" : `${bizPct}%`} />
-      </ListCard>
+        </ListCard>
+      ) : null}
 
       {/* Tax */}
       <ListCard label="Tax" collapsible summary={taxComplete ? "Complete" : "Needs setup"} summaryColor={taxComplete ? colors.profit : colors.warm}>
+        <ListRow label="Business use (this FY)" sub="From your tagged trips — read-only" value={bizPct == null ? "—" : `${bizPct}%`} />
         <ListRow testID="set-tax-setup" icon={taxComplete ? "checkmark-circle" : "alert-circle-outline"}
           iconColor={taxComplete ? colors.profit : colors.warm} label="Tax setup"
           sub={taxComplete ? "Complete — registration, method & details on file" : "Add legal name, registration status and more"}
