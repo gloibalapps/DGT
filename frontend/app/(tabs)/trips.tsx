@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Pressable, Linking, RefreshControl, Animated, Easing, Alert, Platform } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as IntentLauncher from "expo-intent-launcher";
 import * as Location from "expo-location";
@@ -51,7 +52,12 @@ export default function Mileage() {
   const subRef = useRef<Location.LocationSubscription | null>(null);
   const watchAtRef = useRef(0);
 
-  const activeVehicle = vehicles.find((v) => v.id === activeVehicleId);
+  // Disposed vehicles keep their history but are never offered for a new drive.
+  const activeVehicles = vehicles.filter((v) => !!v.id && !v.disposal_date);
+  const activeVehicle = activeVehicles.find((v) => v.id === activeVehicleId);
+  useEffect(() => {
+    if (activeVehicles.length && !activeVehicles.some((v) => v.id === activeVehicleId)) setActiveVehicle(activeVehicles[0].id as string);
+  }, [vehicles, activeVehicleId]);
   // Per-vehicle GPS calibration (scales tracked distance to match the odometer).
   const cal = ((activeVehicle?.gps_calibration_pct ?? 100) || 100) / 100;
 
@@ -291,13 +297,22 @@ export default function Mileage() {
         onRefresh={() => { setRefreshing(true); load(); }} />}
     >
       {/* ---- Vehicle ---- */}
-      {vehicles.length > 0 ? (
-        <Select testID="vehicle-select" title="Vehicle" value={activeVehicleId || ""}
-          onChange={(id) => setActiveVehicle(id)} style={{ marginBottom: 16 }}
-          options={vehicles.filter((v) => !!v.id).map((v) => ({
-            key: v.id as string, label: v.registration || v.make_model || "Vehicle", icon: "car-outline",
-            desc: v.disposal_date ? "Disposed — history kept" : (v.registration && v.make_model ? v.make_model : undefined),
-          }))} />
+      {activeVehicles.length > 1 ? (
+        <>
+          <Select testID="vehicle-select" title="Vehicle" value={activeVehicleId || ""}
+            onChange={(id) => setActiveVehicle(id)} style={{ marginBottom: 8 }}
+            options={activeVehicles.map((v) => ({ key: v.id as string, label: v.registration || v.make_model || "Vehicle" }))} />
+          <Pressable testID="vehicle-multi-note" onPress={() => router.push("/(tabs)/settings" as any)} style={{ marginBottom: 16 }}>
+            <AppText variant="caption" color={colors.dim}>
+              You have {activeVehicles.length} active vehicles. Pick the one you’re driving. Sold or returned a car? Mark it as disposed in Profile → Vehicles and it will drop off this list.
+            </AppText>
+          </Pressable>
+        </>
+      ) : activeVehicles.length === 1 ? (
+        <View testID="vehicle-single" style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 16, gap: 8 }}>
+          <Ionicons name="car-outline" size={18} color={colors.accent} />
+          <AppText variant="bodySemi">{activeVehicles[0].registration || activeVehicles[0].make_model || "Vehicle"}</AppText>
+        </View>
       ) : null}
 
       {/* ---- Logging controls ---- */}
