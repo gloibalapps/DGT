@@ -276,24 +276,50 @@ export default function UEJobs() {
         <IconButton testID="ue-open-guarantee" icon="stats-chart-outline" onPress={() => router.push("/guarantee" as any)} />
       </View>
     }>
-      <Card style={{ marginBottom: 12 }}>
-        <Field label="Earnings period">
-          <Select testID="ue-filter-period" title="Earnings period" value={filter.periodStart}
-            onChange={(k) => patchFilter({ periodStart: k, weekIndex: "" })}
-            options={[{ key: "", label: "Any period" }, ...periods.map((p) => ({ key: p.start, label: `${auDate(p.start)} – ${auDate(p.end)}` }))]} />
-        </Field>
-        {filter.periodStart ? (
-          <Field label="Week">
-            <Select testID="ue-filter-week" title="Week" value={filter.weekIndex}
-              onChange={(k) => patchFilter({ weekIndex: k as UeListFilter["weekIndex"] })}
-              options={[
-                { key: "", label: "All weeks" },
-                { key: "0", label: `Week 1 · ${auDate(weekStart(filter.periodStart, 0))}` },
-                { key: "1", label: `Week 2 · ${auDate(weekStart(filter.periodStart, 1))}` },
-                { key: "2", label: `Week 3 · ${auDate(weekStart(filter.periodStart, 2))}` },
-              ]} />
-          </Field>
-        ) : null}
+      <Card style={{ marginBottom: 12, paddingVertical: 8 }}>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flex: 3 }}>
+            <Field label="Earnings period">
+              <Select dropdown testID="ue-filter-period" title="Earnings period" value={filter.periodStart}
+                onChange={(k) => patchFilter({ periodStart: k, weekIndex: "" })}
+                options={[{ key: "", label: "Any period" }, ...periods.map((p) => ({ key: p.start, label: `${auDate(p.start)} – ${auDate(p.end)}` }))]} />
+            </Field>
+          </View>
+          {filter.periodStart ? (
+            <View style={{ flex: 2 }}>
+              <Field label="Week">
+                <Select dropdown testID="ue-filter-week" title="Week" value={filter.weekIndex}
+                  onChange={(k) => patchFilter({ weekIndex: k as UeListFilter["weekIndex"] })}
+                  options={[
+                    { key: "", label: "All" },
+                    { key: "0", label: `Week 1 · ${auDate(weekStart(filter.periodStart, 0))}` },
+                    { key: "1", label: `Week 2 · ${auDate(weekStart(filter.periodStart, 1))}` },
+                    { key: "2", label: `Week 3 · ${auDate(weekStart(filter.periodStart, 2))}` },
+                  ]} />
+              </Field>
+            </View>
+          ) : null}
+        </View>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Field label="App">
+              <Select dropdown testID="ue-filter-platform" title="App" value={filter.platform} onChange={(k) => patchFilter({ platform: k })}
+                options={[{ key: "", label: "All" }, ...FOOD_PLATFORMS.map((p) => ({ key: p, label: p }))]} />
+            </Field>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Field label="Type">
+              <Select dropdown testID="ue-filter-type" title="Type" value={filter.type} onChange={(k) => patchFilter({ type: k })}
+                options={[{ key: "", label: "All" }, { key: "DELIVERY", label: "Delivery" }, { key: "Package", label: "Package" }, { key: "Promotion", label: "Quest" }]} />
+            </Field>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Field label="Verified">
+              <Select dropdown testID="ue-filter-verified" title="Verified" value={filter.verified} onChange={(k) => patchFilter({ verified: k as UeListFilter["verified"] })}
+                options={[{ key: "", label: "All" }, { key: "verified", label: "Verified" }, { key: "unverified", label: "Unverified" }]} />
+            </Field>
+          </View>
+        </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ flex: 1 }}>
             <Field label="From"><DateField testID="ue-filter-from" value={filter.from} onChange={(v) => patchFilter({ from: v })} /></Field>
@@ -302,24 +328,6 @@ export default function UEJobs() {
             <Field label="To"><DateField testID="ue-filter-to" value={filter.to} onChange={(v) => patchFilter({ to: v })} /></Field>
           </View>
         </View>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Field label="App">
-              <Select testID="ue-filter-platform" title="App" value={filter.platform} onChange={(k) => patchFilter({ platform: k })}
-                options={[{ key: "", label: "All" }, ...FOOD_PLATFORMS.map((p) => ({ key: p, label: p }))]} />
-            </Field>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Field label="Type">
-              <Select testID="ue-filter-type" title="Type" value={filter.type} onChange={(k) => patchFilter({ type: k })}
-                options={[{ key: "", label: "All" }, { key: "DELIVERY", label: "Delivery" }, { key: "Package", label: "Package" }, { key: "Promotion", label: "Quest" }]} />
-            </Field>
-          </View>
-        </View>
-        <Field label="Verified">
-          <Select testID="ue-filter-verified" title="Verified" value={filter.verified} onChange={(k) => patchFilter({ verified: k as UeListFilter["verified"] })}
-            options={[{ key: "", label: "All" }, { key: "verified", label: "Verified" }, { key: "unverified", label: "Unverified" }]} />
-        </Field>
         <Field label="Search">
           <Input testID="ue-filter-query" value={filter.query} onChangeText={(v) => patchFilter({ query: v })} placeholder="Amount, time, quest…" />
         </Field>
