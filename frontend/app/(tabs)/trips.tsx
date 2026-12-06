@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import * as IntentLauncher from "expo-intent-launcher";
 import * as Location from "expo-location";
 
-import { useTheme, FONT } from "@/src/theme";
+import { useTheme, FONT, solid } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { api, TripT, todayISO } from "@/src/api";
 import { snapshot, restore } from "@/src/undo";
@@ -338,7 +338,7 @@ export default function Mileage() {
           </View>
         </Card>
       ) : tracking ? (
-        <Card testID="gps-live-card" style={{ marginBottom: 16, padding: 20, paddingBottom: 8, alignItems: "center", backgroundColor: colors.profit + "1F", borderWidth: 1, borderColor: colors.profit + "73", overflow: "hidden" }}>
+        <Card testID="gps-live-card" style={{ marginBottom: 16, padding: 20, paddingBottom: 8, alignItems: "center", backgroundColor: solid(colors.profit, colors.mode === "dark" ? 0.14 : 0.10, colors.surface), borderWidth: 1, borderColor: colors.profit + "73", overflow: "hidden", shadowOpacity: 0, elevation: 0 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
             <PulsingDot color={colors.profit} />
             <AppText variant="label" color={colors.profit}>GPS tracking active</AppText>

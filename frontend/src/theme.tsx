@@ -94,6 +94,14 @@ export function tint(hex: string, a: number): string {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
+/** Blend `hex` at alpha over an opaque `base` hex — an opaque tint (no see-through, so no shadow bleed). */
+export function solid(hex: string, a: number, base: string): string {
+  const f = (x: string) => { const h = x.replace("#", ""); const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const [r1, g1, b1] = f(hex), [r2, g2, b2] = f(base);
+  const m = (u: number, v: number) => Math.round(u * a + v * (1 - a));
+  return `rgb(${m(r1, r2)},${m(g1, g2)},${m(b1, b2)})`;
+}
+
 export type ThemePreference = "system" | "light" | "dark";
 
 interface ThemeCtx {

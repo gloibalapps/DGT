@@ -4,13 +4,13 @@ import { storage } from "@/src/utils/storage";
 import { COUNTRIES, countryFlag } from "@/src/config";
 import {
   Text, TextProps, View, ViewProps, Pressable, StyleSheet, ScrollView,
-  ActivityIndicator, TextInput, TextInputProps, Platform, Modal,
+  ActivityIndicator, TextInput, TextInputProps, Platform, Modal, useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { Calendar } from "react-native-calendars";
-import { useTheme, FONT, tint } from "@/src/theme";
+import { useTheme, FONT, tint, solid } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { isoToAU } from "@/src/date";
 
@@ -234,7 +234,8 @@ export function HeroCard({ label, value, symbol = "$", valueColor, children, tes
   { label: string; value: number; symbol?: string; valueColor?: string; children?: React.ReactNode; testID?: string; unit?: string; display?: string; tone?: string }) {
   const { colors } = useTheme();
   const toneStyle = tone
-    ? { backgroundColor: tint(tone, colors.mode === "dark" ? 0.12 : 0.09), borderColor: tint(tone, 0.4), borderLeftWidth: 4, borderLeftColor: tone }
+    ? { backgroundColor: solid(tone, colors.mode === "dark" ? 0.14 : 0.10, colors.surface), borderColor: tint(tone, 0.45),
+        shadowOpacity: 0, elevation: 0 }
     : null;
   return (
     <Card testID={testID} style={[{ padding: 20, marginBottom: 16, alignItems: "center" }, toneStyle]}>
@@ -646,6 +647,14 @@ export function Select({ value, onChange, options, placeholder = "Select", testI
     placeholder?: string; testID?: string; style?: any; title?: string; dropdown?: boolean }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const trigRef = React.useRef<View>(null);
+  const win = useWindowDimensions();
+  const openMenu = () => {
+    const r = trigRef.current as any;
+    if (r?.measureInWindow) r.measureInWindow((x: number, y: number, w: number, h: number) => { setAnchor({ x, y, w, h }); setOpen(true); });
+    else { setAnchor(null); setOpen(true); }
+  };
   const sel = options.find((o) => o.key === value);
   // Short lists show every option as a radio button; long lists stay a drop-down.
   if (!dropdown && options.length <= INLINE_MAX) {
@@ -676,7 +685,7 @@ export function Select({ value, onChange, options, placeholder = "Select", testI
   }
   return (
     <>
-      <Pressable testID={testID} onPress={() => setOpen(true)}
+      <Pressable ref={trigRef as any} collapsable={false} testID={testID} onPress={openMenu}
         style={{
           backgroundColor: colors.surface, borderRadius: 12, paddingHorizontal: 14, height: 44,
           borderWidth: 1, borderColor: colors.border,
@@ -690,36 +699,44 @@ export function Select({ value, onChange, options, placeholder = "Select", testI
         </View>
         <Ionicons name="chevron-down" size={18} color={colors.dim} />
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent statusBarTranslucent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable testID={testID ? `${testID}-backdrop` : undefined} onPress={() => setOpen(false)}
-          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" }}>
-          <Pressable onPress={() => {}}
-            style={{ backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24,
-              paddingHorizontal: 12, paddingTop: 8, borderWidth: 1, borderColor: colors.border }}>
-            <View style={{ alignItems: "center", paddingVertical: 6 }}>
-              <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border }} />
-            </View>
-            {title ? <AppText variant="section" style={{ paddingHorizontal: 10, paddingVertical: 8 }}>{title}</AppText> : null}
-            <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator>
-            {options.map((o) => {
-              const active = o.key === value;
-              return (
-                <Pressable key={o.key} testID={testID ? `${testID}-opt-${o.key}` : undefined}
-                  onPress={() => { onChange(o.key); setOpen(false); }}
-                  style={{ flexDirection: "row", alignItems: "center", minHeight: 48, paddingVertical: 12, paddingHorizontal: 10,
-                    borderRadius: 12, backgroundColor: active ? colors.surfaceAlt : "transparent" }}>
-                  {o.icon ? <Ionicons name={o.icon} size={20} color={active ? colors.accent : colors.dim} style={{ marginRight: 12 }} /> : null}
-                  <View style={{ flex: 1 }}>
-                    <AppText variant="bodySemi" color={active ? colors.accent : colors.text}>{o.label}</AppText>
-                    {o.desc ? <AppText variant="caption" color={colors.dim} style={{ marginTop: 2 }}>{o.desc}</AppText> : null}
-                  </View>
-                  {active ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
-                </Pressable>
-              );
-            })}
-            </ScrollView>
-            <SafeAreaView edges={["bottom"]} />
-          </Pressable>
+          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.25)" }}>
+          {(() => {
+            const a = anchor;
+            const below = a ? win.height - (a.y + a.h) - 16 : 460;
+            const above = a ? a.y - 16 : 0;
+            const up = !!a && below < 220 && above > below;
+            const avail = Math.max(160, up ? above : below);
+            const width = a ? Math.min(Math.max(a.w, 200), win.width - 24) : win.width - 24;
+            const left = a ? Math.min(Math.max(12, a.x), win.width - width - 12) : 12;
+            const pos = a ? (up ? { bottom: win.height - a.y + 4 } : { top: a.y + a.h + 4 }) : { top: 80 };
+            return (
+              <Pressable onPress={() => {}}
+                style={{ position: "absolute", left, width, ...pos, backgroundColor: colors.surface, borderRadius: 14, padding: 6,
+                  borderWidth: 1, borderColor: colors.border, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 12,
+                  shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
+                <ScrollView style={{ maxHeight: Math.min(avail, 420) }} showsVerticalScrollIndicator>
+                  {options.map((o) => {
+                    const active = o.key === value;
+                    return (
+                      <Pressable key={o.key} testID={testID ? `${testID}-opt-${o.key}` : undefined}
+                        onPress={() => { onChange(o.key); setOpen(false); }}
+                        style={{ flexDirection: "row", alignItems: "center", minHeight: 44, paddingVertical: 10, paddingHorizontal: 10,
+                          borderRadius: 10, backgroundColor: active ? colors.surfaceAlt : "transparent" }}>
+                        {o.icon ? <Ionicons name={o.icon} size={20} color={active ? colors.accent : colors.dim} style={{ marginRight: 12 }} /> : null}
+                        <View style={{ flex: 1 }}>
+                          <AppText variant="bodySemi" color={active ? colors.accent : colors.text}>{o.label}</AppText>
+                          {o.desc ? <AppText variant="caption" color={colors.dim} style={{ marginTop: 2 }}>{o.desc}</AppText> : null}
+                        </View>
+                        {active ? <Ionicons name="checkmark" size={20} color={colors.accent} /> : null}
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </Pressable>
+            );
+          })()}
         </Pressable>
       </Modal>
     </>
