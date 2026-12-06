@@ -32,9 +32,16 @@ export default function WeeklyGoal() {
 
   const clear = async () => {
     setSaving(true);
+    const prev = current;
     const ok = await updateProfile({ weekly_goal: null });
     setSaving(false);
-    if (ok) { show("Weekly goal removed", "info"); router.back(); }
+    if (ok) {
+      show("Weekly goal removed", "info", prev != null ? {
+        label: "Undo",
+        onPress: async () => { (await updateProfile({ weekly_goal: prev })) ? show("Goal restored", "success") : show("Couldn't restore", "error"); },
+      } : undefined);
+      router.back();
+    }
     else show("Couldn't update — try again", "error");
   };
 
