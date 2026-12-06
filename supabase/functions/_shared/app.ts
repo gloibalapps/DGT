@@ -1284,6 +1284,9 @@ async function ueCycle(deps: AppDeps, pid: string, cycleStart: string | null): P
   const first = (await deps.db.ue_jobs.find({ profile_id: pid }).toList(20000)).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
   let earliest = first ? ue.cycleStartFor(String(first.date)) : tax.iso(tax.addDays(tax.parseDate(ue.cycleStartFor(today)), -42));
   if (earliest > cs) earliest = cs;
+  // Always list every cycle back to the start of the minimum standards order (17 Aug 2026).
+  const orderStart = ue.cycleStartFor(ue.GUARANTEE_START);
+  if (earliest > orderStart) earliest = orderStart;
   const cycles: Doc[] = [];
   let c = ue.cycleStartFor(today);
   while (c >= earliest) {

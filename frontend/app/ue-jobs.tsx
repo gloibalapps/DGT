@@ -11,7 +11,7 @@ import { AppText, Card, DateField, Field, IconButton, Input, ListCard, ListRow, 
 import { UEJobRow, Draft, newKey, toJob, fromJob } from "@/src/UEJobRow";
 import {
   UEJob, isDup, missingFields, parseVoiceJob, auDate, FOOD_PLATFORMS, emptyFilter, matchJob, listTotals,
-  cycleStartFor, weekStart, selectedBuckets, fmtDur, type UeListFilter,
+  cycleStartFor, GUARANTEE_START, weekStart, selectedBuckets, fmtDur, type UeListFilter,
 } from "@/src/ueParse";
 import { useSpeech } from "@/src/useSpeech";
 import { captureGuaranteePhoto } from "@/src/ueScan";
@@ -259,7 +259,7 @@ export default function UEJobs() {
   };
 
   const periods = useMemo(() => {
-    const days = all.map((j) => j.date).concat(todayISO());
+    const days = all.map((j) => j.date).concat(todayISO(), GUARANTEE_START);
     const earliest = days.reduce((a, b) => (a < b ? a : b));
     const out: { start: string; end: string }[] = [];
     let c = cycleStartFor(todayISO());
