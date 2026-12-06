@@ -322,6 +322,16 @@ export default function UEJobs() {
         <SecondaryButton testID="ue-add-promo" label="Add Promo" icon="gift-outline" style={{ flex: 1 }} onPress={() => addDraft("Promotion")} />
       </View>
 
+      <View style={{ flexDirection: "row", gap: 12, marginBottom: 12 }}>
+        <SecondaryButton testID="ue-scan-camera" label={scanning ? "Reading…" : "Take photo"} icon="camera-outline" style={{ flex: 1 }}
+          disabled={scanning} onPress={() => scan("camera")} />
+        <SecondaryButton testID="ue-scan-library" label="Choose screenshot" icon="images-outline" style={{ flex: 1 }}
+          disabled={scanning} onPress={() => scan("library")} />
+      </View>
+      <AppText testID="ue-scan-note" variant="caption" color={colors.dim} style={{ marginBottom: 16 }}>
+        Uber doesn’t allow screenshots of its earnings list. Open the list on one device and use Take photo with a second device (or a camera) to snap the screen. Photograph a few jobs at a time so every row is fully in view. You can review everything before saving, so you can catch up on missed days anytime.
+      </AppText>
+
       {speech.listening ? (
         <Card testID="ue-voice-panel" style={{ marginBottom: 16 }}>
           <AppText variant="label" color={colors.profit}>● Listening… say each job, then tap Done</AppText>
