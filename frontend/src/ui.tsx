@@ -640,15 +640,15 @@ export function DateField({ value, onChange, placeholder = "Select date", testID
 /** Lists up to this many options render as radio buttons instead of a drop-down. */
 const INLINE_MAX = 5;
 
-export function Select({ value, onChange, options, placeholder = "Select", testID, style, title }:
+export function Select({ value, onChange, options, placeholder = "Select", testID, style, title, dropdown }:
   { value: string; onChange: (k: string) => void;
     options: readonly { key: string; label: string; desc?: string; icon?: any }[];
-    placeholder?: string; testID?: string; style?: any; title?: string }) {
+    placeholder?: string; testID?: string; style?: any; title?: string; dropdown?: boolean }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const sel = options.find((o) => o.key === value);
   // Short lists show every option as a radio button; long lists stay a drop-down.
-  if (options.length <= INLINE_MAX) {
+  if (!dropdown && options.length <= INLINE_MAX) {
     const stacked = options.some((o) => o.desc);
     return (
       <View testID={testID} accessibilityRole="radiogroup" style={[
