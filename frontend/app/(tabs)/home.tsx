@@ -221,6 +221,15 @@ export default function Money_() {
         <StatTile testID="money-tax" label="Est. tax" value={fmtMoney(-mn.estimated_tax, symbol)} tone={colors.tax} icon="receipt-outline" />
       </View>
 
+      {ueOn ? (
+        <ListCard>
+          <ListRow testID="money-ue-jobs" icon="fast-food-outline" label="Delivery jobs"
+            sub={`Log each delivery job · feeds your ${PAY_FEATURE}`} onPress={() => router.push("/ue-jobs" as any)} />
+        </ListCard>
+      ) : null}
+
+      <PrimaryButton testID="expense-scan" tone="soft" label="Scan receipt" icon="camera-outline" style={{ marginBottom: 12 }}
+        onPress={() => router.push("/scan-receipt" as any)} />
       <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
         <PrimaryButton testID="ledger-add-income" tone="income" label="Add income" icon="add" style={{ flex: 1 }}
           onPress={() => router.push({ pathname: "/entry" as any, params: { type: "income" } })} />
@@ -228,16 +237,8 @@ export default function Money_() {
           onPress={() => router.push({ pathname: "/entry" as any, params: { type: "expense" } })} />
       </View>
 
-      <PrimaryButton testID="expense-scan" tone="soft" label="Scan receipt" icon="camera-outline" style={{ marginBottom: 12 }}
-        onPress={() => router.push("/scan-receipt" as any)} />
       <SecondaryButton testID="hours-add" label="Log hours" icon="time-outline" style={{ marginBottom: 16 }}
         onPress={() => router.push({ pathname: "/entry" as any, params: { type: "shift" } })} />
-      {ueOn ? (
-        <ListCard>
-          <ListRow testID="money-ue-jobs" icon="fast-food-outline" label="Delivery jobs"
-            sub={`Log each delivery job · feeds your ${PAY_FEATURE}`} onPress={() => router.push("/ue-jobs" as any)} />
-        </ListCard>
-      ) : null}
 
 
       {/* History */}
