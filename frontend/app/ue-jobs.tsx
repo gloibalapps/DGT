@@ -124,7 +124,18 @@ export default function UEJobs() {
     if (!res) return;
     if ("error" in res) { show(res.error, "error"); return; }
     if (!res.jobs.length) { show(res.rejected ? "That screen was cut off — no complete job to add" : "No jobs found on that screen", "info"); return; }
-    const rows = res.jobs.map((j) => ({ ...fromJob({ ...j, platform: "Uber Eats" }), key: newKey(), id: undefined }));
+    // Recognise doubles: the same job twice in one photo, or a second shot of rows already logged
+    // (jobs by date + start time + amount; promotions by date + amount).
+    const same = (a: UEJob, b: UEJob) => a.type === "Promotion" && b.type === "Promotion"
+      ? a.date === b.date && Math.abs((a.amount || 0) - (b.amount || 0)) <= 0.02 && (a.platform || "Uber Eats") === (b.platform || "Uber Eats")
+      : isDup(a, b);
+    const fresh: UEJob[] = [];
+    let repeats = 0;
+    for (const j of res.jobs.map((x) => ({ ...x, platform: "Uber Eats" }))) {
+      if (all.some((e) => same(e, j)) || fresh.some((e) => same(e, j))) repeats++; else fresh.push(j);
+    }
+    const rows = fresh.map((j) => ({ ...fromJob(j), key: newKey(), id: undefined }));
+    if (!rows.length) { show(`Already logged — ${repeats} repeat${repeats === 1 ? "" : "s"} skipped`, "info"); return; }
     // File what is complete straight away (date, type and app come from the photo);
     // anything cut off or unclear stays on screen to fix. Duplicates are skipped by the server.
     const ready = rows.filter((d) => !missingFields(toJob(d)).length);
@@ -141,7 +152,7 @@ export default function UEJobs() {
     if (added) load();
     const bits: string[] = [];
     if (added) bits.push(`${added} job${added === 1 ? "" : "s"} added`);
-    if (dups) bits.push(`${dups} already logged`);
+    if (dups + repeats) bits.push(`${dups + repeats} repeat${dups + repeats === 1 ? "" : "s"} skipped`);
     if (unclear.length) bits.push(`${unclear.length} to check`);
     if (failed) bits.push("couldn't save — review and tap Save");
     if (res.rejected) bits.push(`${res.rejected} cut-off row${res.rejected === 1 ? "" : "s"} skipped`);
