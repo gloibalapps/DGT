@@ -339,7 +339,14 @@ export default function Settings() {
       <ListCard label="Work platforms" collapsible summary={profile.platforms.length ? `${profile.platforms.length} added` : "None yet"}>
         <View style={{ paddingVertical: 12 }}>
           <CompanyPicker selected={profile.platforms} workType={profile.work_type}
-            onChange={(next) => updateProfile({ platforms: next })} />
+            onChange={(next) => {
+              const before = profile.platforms;
+              const removed = before.filter((p) => !next.includes(p));
+              updateProfile({ platforms: next });
+              if (removed.length) show(`${removed.join(", ")} removed — your records are kept`, "info", {
+                label: "Undo", onPress: () => { updateProfile({ platforms: before }); },
+              });
+            }} />
         </View>
       </ListCard>
 
