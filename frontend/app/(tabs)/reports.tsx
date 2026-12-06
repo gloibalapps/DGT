@@ -92,11 +92,11 @@ export default function Reports() {
       {tab !== "drive" ? (<>
       <View style={{ flexDirection: "row", gap: 12, paddingHorizontal: 20, marginBottom: 8 }}>
         <View style={{ flex: 1 }}>
-          <Select testID="range-select" title="Period" value={rangeKey} onChange={(k) => setRangeKey(k as RangeKey)}
+          <Select dropdown testID="range-select" title="Period" value={rangeKey} onChange={(k) => setRangeKey(k as RangeKey)}
             options={RANGE_OPTIONS} />
         </View>
         <View style={{ flex: 1 }}>
-          <Select testID="provider-select" title="Provider" value={provider} onChange={setProvider}
+          <Select dropdown testID="provider-select" title="Provider" value={provider} onChange={setProvider}
             options={providerOptions} />
         </View>
       </View>
