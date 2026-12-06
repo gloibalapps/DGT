@@ -20,8 +20,8 @@ const FEATURES = [
 
 // Shown only when RevenueCat isn't running (web preview / Expo Go / keys not set).
 export const FALLBACK_PLANS: Plan[] = [
-  { id: "yearly", title: "Yearly", price: "A$149", period: "year", trial: false, pkg: null },
-  { id: "monthly", title: "Monthly", price: "A$14.99", period: "month", trial: false, pkg: null },
+  { id: "yearly", title: "Yearly", price: "A$99", period: "year", trial: false, pkg: null },
+  { id: "monthly", title: "Monthly", price: "A$9.99", period: "month", trial: false, pkg: null },
 ];
 
 function parsePrice(s: string): number | null {
