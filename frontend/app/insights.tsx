@@ -161,7 +161,7 @@ export default function Insights() {
               </View>
             ) : (
               <AppText variant="caption" color={colors.dim} style={{ marginTop: 12, lineHeight: 16 }}>
-                Tap “Log hours” on the Log tab to record your online time — then this recap shows your real {symbol}/hour.
+                Hours are no longer logged manually.
               </AppText>
             )}
           </Card>
@@ -253,7 +253,7 @@ export default function Insights() {
             <Card style={{ marginBottom: 14 }}>
               <AppText variant="h2">Best shift</AppText>
               <AppText variant="caption" color={colors.dim} style={{ marginTop: 4, lineHeight: 16 }}>
-                Add a start &amp; end time when you log hours to unlock your best shift and best time of day.
+                Not enough shift data for this view.
               </AppText>
             </Card>
           ) : null}

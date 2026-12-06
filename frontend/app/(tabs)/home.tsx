@@ -237,10 +237,6 @@ export default function Money_() {
           onPress={() => router.push({ pathname: "/entry" as any, params: { type: "expense" } })} />
       </View>
 
-      <SecondaryButton testID="hours-add" label="Log hours" icon="time-outline" style={{ marginBottom: 16 }}
-        onPress={() => router.push({ pathname: "/entry" as any, params: { type: "shift" } })} />
-
-
       {/* History */}
       <ListCard label="History">
         <ExpandRow testID="ledger-history-toggle" label={`${rows.length} ${rows.length === 1 ? "entry" : "entries"} · ${periodLabel.toLowerCase()}`}
