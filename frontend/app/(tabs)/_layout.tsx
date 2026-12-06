@@ -14,10 +14,17 @@ const ICONS: Record<string, any> = {
   settings: "person-circle",
 };
 
-// Each tab keeps the app's colour meaning: money green, reports orange, drive blue, ask purple.
-const TAB_COLOR = (c: any): Record<string, string> => ({
-  home: c.profit, reports: c.warm, trips: c.accent, ask: c.tax, settings: c.accent,
-});
+// Each tab gets its own colour: money green, drive amber, reports coral-orange, ask purple, profile blue.
+const TAB_COLOR = (c: any): Record<string, string> => {
+  const dark = c.mode === "dark";
+  return {
+    home: c.profit,
+    trips: dark ? "#FBBF24" : "#D97706",
+    reports: dark ? "#FB7C5C" : "#C2410C",
+    ask: c.tax,
+    settings: c.accent,
+  };
+};
 
 export default function TabsLayout() {
   const { colors } = useTheme();
