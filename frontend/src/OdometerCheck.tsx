@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { View, Pressable, LayoutAnimation } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 import { useTheme } from "@/src/theme";
 import { api, TripT, VehicleT, todayISO } from "@/src/api";
@@ -21,6 +22,7 @@ export function OdometerCheck({ vehicle, trips, unit, onCalibrated }:
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [saving, setSaving] = useState(false);
+  const [open, setOpen] = useState(false);
   // "start|end" of the readings already used for a correction — today's trips
   // were logged at the old calibration, so re-applying would compound it.
   const [applied, setApplied] = useState("");
@@ -61,8 +63,17 @@ export function OdometerCheck({ vehicle, trips, unit, onCalibrated }:
 
   return (
     <View testID="odo-day-check" style={{ marginBottom: 16 }}>
-      <SectionLabel text="Day odometer check" style={{ marginLeft: 4 }} />
-      <Card>
+      <Card style={{ paddingVertical: 0 }}>
+        <Pressable testID="odo-day-check-header" accessibilityRole="button" accessibilityState={{ expanded: open }}
+          onPress={() => { try { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); } catch { /* noop */ } setOpen((o) => !o); }}
+          style={({ pressed }) => ({ minHeight: 56, flexDirection: "row", alignItems: "center", opacity: pressed ? 0.6 : 1 })}>
+          <AppText variant="bodySemi" style={{ flex: 1 }}>Day odometer check</AppText>
+          {!open && diffPct != null ? (
+            <AppText variant="caption" color={diffColor} style={{ marginRight: 8 }}>{`${diffPct > 0 ? "+" : ""}${diffPct}%`}</AppText>
+          ) : null}
+          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={colors.dim} />
+        </Pressable>
+        {open ? <View style={{ paddingBottom: 12 }}>
         <AppText variant="caption" color={colors.dim} style={{ marginBottom: 12, lineHeight: 18 }}>
           Type your odometer at the start and end of today&apos;s shift to see how close the GPS is.
         </AppText>
@@ -112,6 +123,7 @@ export function OdometerCheck({ vehicle, trips, unit, onCalibrated }:
         ) : diffPct != null && gpsKm >= 5 ? (
           <AppText variant="caption" color={colors.profit} style={{ marginTop: 4 }}>GPS matches your odometer — no correction needed.</AppText>
         ) : null}
+        </View> : null}
       </Card>
     </View>
   );
