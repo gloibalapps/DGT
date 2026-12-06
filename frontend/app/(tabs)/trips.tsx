@@ -363,7 +363,7 @@ export default function Mileage() {
         </Card>
       ) : (
         <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
-          <PrimaryButton testID="gps-start" label="GPS drive" icon="navigate-outline" style={{ flex: 1 }}
+          <PrimaryButton testID="gps-start" label="Start live GPS drive" icon="navigate-outline" style={{ flex: 1 }}
             onPress={startShift} />
           <SecondaryButton testID="trips-add" label="Add trip" icon="add" style={{ flex: 1 }}
             onPress={() => router.push({ pathname: "/entry" as any, params: { type: "trip" } })} />
