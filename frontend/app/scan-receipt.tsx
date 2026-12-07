@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import * as ImageManipulator from "expo-image-manipulator";
 
 import { useTheme } from "@/src/theme";
 import { api, todayISO, type DupeLevel } from "@/src/api";
@@ -11,6 +12,21 @@ import { AppText, Card, IconButton, PrimaryButton, SecondaryButton, Spinner, use
 import { hashReceipt } from "@/src/receiptHash";
 import { looksAlreadySaved } from "@/src/receiptDupe";
 import { receiptStash, type PendingReceipt } from "@/src/scanStash";
+
+// Shrink big camera/library photos so hashing, upload and the model call stay fast.
+async function downscale(asset: ImagePicker.ImagePickerAsset): Promise<string | null> {
+  try {
+    const w = asset.width || 0;
+    const out = await ImageManipulator.manipulateAsync(
+      asset.uri,
+      w > 1280 ? [{ resize: { width: 1280 } }] : [],
+      { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG, base64: true },
+    );
+    return out.base64 || asset.base64 || null;
+  } catch {
+    return asset.base64 || null;
+  }
+}
 
 function str(value: unknown): string {
   return value == null || value === "" ? "" : String(value);
@@ -112,8 +128,11 @@ export default function ScanReceipt() {
       if (!perm.canAskAgain) Linking.openSettings();
       return;
     }
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.4, base64: true, allowsEditing: true });
-    if (!res.canceled && res.assets[0]?.base64) process([res.assets[0].base64]);
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.8, base64: false, allowsEditing: true });
+    if (res.canceled || !res.assets[0]) return;
+    setBusy(true); setStatus("Preparing photo…");
+    const b64 = await downscale(res.assets[0]);
+    if (b64) process([b64]); else setBusy(false);
   };
 
   const pickLibrary = async () => {
@@ -125,11 +144,14 @@ export default function ScanReceipt() {
       return;
     }
     const res = await ImagePicker.launchImageLibraryAsync({
-      quality: 0.5, base64: true, allowsEditing: false, allowsMultipleSelection: true,
+      quality: 0.8, base64: false, allowsEditing: false, allowsMultipleSelection: true,
       mediaTypes: ["images"], selectionLimit: 10,
     });
-    const photos = (res.assets || []).map((a) => a.base64).filter((b): b is string => !!b);
-    if (!res.canceled && photos.length) process(photos);
+    if (res.canceled || !res.assets?.length) return;
+    setBusy(true); setStatus("Preparing photos…");
+    const photos: string[] = [];
+    for (const a of res.assets) { const b = await downscale(a); if (b) photos.push(b); }
+    if (photos.length) process(photos); else setBusy(false);
   };
 
   return (
