@@ -23,6 +23,9 @@ export function decodeImage(bytes: Uint8Array): { rgba: Uint8Array; width: numbe
 export async function hashReceipt(base64: string): Promise<ReceiptHashes> {
   const bytes = bytesFromBase64(base64);
   const sha256 = await sha256Hex(bytes);
+  // Decoding a full-size photo with jpeg-js blocks the JS thread for many seconds
+  // (the app appears frozen), so only small images get a perceptual hash.
+  if (bytes.length > 250_000) return { sha256, dhash: "", ahash: "", dhashRots: [], ahashRots: [] };
   const image = decodeImage(bytes);
   if (!image || image.width < 8 || image.height < 8) {
     return { sha256, dhash: "", ahash: "", dhashRots: [], ahashRots: [] };
