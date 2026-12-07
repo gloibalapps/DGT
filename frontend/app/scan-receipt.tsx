@@ -24,7 +24,9 @@ export default function ScanReceipt() {
   const [status, setStatus] = useState("Checking this photo…");
 
   const inspect = async (base64: string): Promise<PendingReceipt> => {
-    const hashed = await hashReceipt(base64);
+    let hashed: Awaited<ReturnType<typeof hashReceipt>>;
+    try { hashed = await hashReceipt(base64); }
+    catch { hashed = { sha256: "", dhash: "", ahash: "", dhashRots: [], ahashRots: [] } as any; }
     const blank: PendingReceipt = {
       image: base64, sha256: hashed.sha256, dhash: hashed.dhash, ahash: hashed.ahash,
       dhashRots: hashed.dhashRots, ahashRots: hashed.ahashRots,
@@ -33,13 +35,14 @@ export default function ScanReceipt() {
       level: null, scanSkipped: false,
     };
     const hashes = {
-      image_sha256: hashed.sha256,
+      image_sha256: hashed.sha256 || undefined,
       client_dhash: hashed.dhash || undefined,
       client_ahash: hashed.ahash || undefined,
       client_dhash_rots: hashed.dhashRots,
       client_ahash_rots: hashed.ahashRots,
     };
     try {
+      if (!hashed.sha256) throw new Error("no hash");
       const pre = await api.checkExpense(hashes);
       if (looksAlreadySaved(pre.level) && (pre.reason === "exact_image" || pre.reason === "perceptual")) {
         const m = pre.match || {};
@@ -92,8 +95,9 @@ export default function ScanReceipt() {
           card_last4: first.cardLast4, pump: first.pump,
         },
       });
-    } catch {
-      show("Couldn't read that receipt — try again or add manually", "error");
+    } catch (e: any) {
+      const why = String(e?.message || e || "").replace(/^Error:\s*/, "").slice(0, 80);
+      show(`Couldn't read that receipt${why ? ` (${why})` : ""} — try again or add manually`, "error");
       setBusy(false);
     }
   };
