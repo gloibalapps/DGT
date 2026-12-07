@@ -76,10 +76,12 @@ export default function ScanReceipt() {
     if (!photos.length) return;
     setBusy(true);
     setStatus("Checking this photo…");
+    await new Promise((r) => setTimeout(r, 50));
     try {
       const batch: PendingReceipt[] = [];
       for (let i = 0; i < photos.length; i++) {
         setStatus(photos.length > 1 ? `Checking ${i + 1} of ${photos.length}…` : "Checking this photo…");
+        await new Promise((r) => setTimeout(r, 0));
         batch.push(await inspect(photos[i]));
       }
       receiptStash.batch = batch;
