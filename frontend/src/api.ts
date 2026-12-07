@@ -407,7 +407,7 @@ export const api = {
     liters?: number | null; gst?: number | null; txn_time?: string | null;
     receipt_number?: string | null; abn?: string | null; card_last4?: string | null; pump?: string | null;
   }> {
-    return req(`/receipts/scan`, { method: "POST", body: JSON.stringify({ image_base64 }) });
+    return req(`/receipts/scan`, { method: "POST", body: JSON.stringify({ image_base64 }) }, 0, 60000);
   },
   async dashboard(refDate: string) {
     const pid = await getProfileId();
