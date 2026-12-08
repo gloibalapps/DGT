@@ -2,7 +2,7 @@
   "expo": {
     "name": "GigTax",
     "slug": "driversgigtax",
-    "owner": "globalapps",
+    "owner": "driversgigtax",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -106,7 +106,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "84b0a691-7780-4f24-8b01-03fcc595c720"
+        "projectId": "6cc0556f-b374-4f5f-9b85-7d380e27964e"
       }
     }
   }
