@@ -81,7 +81,8 @@ export default function Manual() {
         "GigTax turns your driving into the income, mileage and tax figures you actually need to lodge.",
         "Built for taxi, rideshare and courier drivers (Uber, DoorDash, Uber Eats, Menulog, Amazon Flex, or your own taxi or courier company).",
         "Everything you log is saved securely so your income, mileage and tax figures are always up to date.",
-        "The bottom tabs are your main areas: Log, Reports, Drive, Ask and Profile.",
+        "The bottom tabs are your main areas: Log, Reports, Drive and Profile. Ask a tax question lives at the top of Reports.",
+        "Tip: drop-down lists open right under the field you tap, and short pick-lists show as radio buttons.",
       ],
     },
     {
@@ -102,7 +103,8 @@ export default function Manual() {
       lines: [
         "The Log tab answers one question: how much of what you earn is really yours?",
         "Switch the period tabs at the top between Daily, Weekly, Quarterly and Financial Year — every card updates. The same four periods are used on the Reports tab too.",
-        "MONEY NOW (always shown at the top): your real take-home (after expenses and estimated tax), a Gross/Expenses/Tax breakdown, and your Keep Rate — how many cents you keep from every dollar.",
+        "YOUR REAL EARNINGS (top of the screen): your take-home after expenses and estimated tax, with Earnings, Expenses and Est. tax tiles and your Keep Rate — how many cents you keep from every dollar.",
+        "PUT ASIDE FOR TAX: under the tiles, a purple card tells you how much to set aside for tax for the period you picked. Move it to a savings account so there is no bill shock. GST is not included, so GST-registered drivers set that aside too.",
         "Performance, Where your money went, Tax position and Deductions now live in Reports \u2192 Insights, where the cards are tap-to-open and expand right on the page. Only one opens at a time, and each shows a quick figure on the right so you can glance without opening.",
         "PERFORMANCE: real $/hour and gross $/hour (per online hour), plus real $/active hour, utilisation, and $ / cost / profit per km/mile — with a per-app $/active-hour breakdown.",
         "ONLINE vs ACTIVE hours: Online hours are your whole session on the road (log on → log off). Active hours are the time you're actually on a job making money — logged per app (Uber Eats, DoorDash…) since many drivers run several at once. Utilisation = active ÷ online.",
@@ -116,19 +118,22 @@ export default function Manual() {
       lines: [
         "On the Log tab, tap Add income or Add expense to log an entry.",
         "Tag each expense with a category (fuel, tolls, vehicle, phone, other) and the vehicle it belongs to.",
-        "Tap Scan receipt and GigTax reads the amount and supplier for you. Use Log hours to record time online. Minimum guarantee checks your delivery earnings against the legal minimum pay for engaged time. It runs for Australian food delivery (Fair Work Commission order, from 17 Aug 2026) and shows the rules that apply in other countries. Rideshare is not covered in Australia.",
+        "Tap Scan receipt (above Add income / Add expense) and GigTax reads the amount and supplier for you.",
+        "Delivery jobs (Australian food delivery drivers): sits under your earnings on the Log tab. Log each job, or tap Take photo to scan the earnings list with a second device — Uber blocks screenshots. Scans skip duplicates. Periods run in 21-day blocks from 17 Aug 2026, and the Minimum guarantee checks your earnings against the legal minimum pay for engaged time (Fair Work Commission order). Rideshare is not covered in Australia.",
         "To delete a scanned receipt photo, open the expense, tap \u201CRemove photo\u201D under the image, then Save — the expense stays, the photo goes.",
         ...(isUS ? [] : ["Rideshare (passengers): enter the FULL passenger fare before the platform's commission — GST is worked out on the whole fare. Log the platform's commission separately as an expense so you still claim it (and its GST credit)."]),
-        "Tap the History header to expand your entries for the selected period; tap any entry to edit or delete it.",
+        "Tap the History header to expand your entries for the selected period; tap any entry to edit or delete it. Almost every delete has an Undo button for a few seconds.",
       ],
     },
     {
       icon: "navigate",
       title: "Tracking your mileage",
       lines: [
-        "On the Drive tab, use GPS shift or Add trip at the top to record drives, then tag each Business or Private.",
+        "On the Drive tab, tap Start live GPS drive to record a drive and End drive when you finish, or add a trip by hand. Tracking is manual start and stop. Then tag each trip Business or Private.",
+        "Only your active vehicles show on Drive. With one car it is shown as a label; with several you pick by registration.",
+        "While not tracking, Today / Week / Month tiles show Business km, Private km and Use %, plus (Australia) an estimate of the tax deduction earned at 91c per km.",
         "Your business-use % is calculated from your tagged trips — a real logbook, not a guess.",
-        "Tap the History header to expand your recorded trips; the odometer check flags GPS-vs-odometer gaps.",
+        "Tap the History header to expand your recorded trips; the Day odometer check (a closed row — tap to open) flags GPS-vs-odometer gaps.",
         "Your full logbook summary and the \u201Cwhich method is better\u201D comparison appear in the Reports tab.",
       ],
     },
@@ -171,15 +176,15 @@ export default function Manual() {
         "Each car keeps its own trips, expenses, logbook and deduction.",
         "Vehicles are identified by their registration number when you pick which car you're driving.",
         "Each car has its own GPS Calibration % so tracked distance matches that car's odometer (100% = no change).",
-        "Tap \u201CSet active\u201D to choose the car you're currently driving — new trips are assigned to it.",
+        "Tap \u201CSet active\u201D to choose the car you're currently driving — new trips are assigned to it. Sold cars marked as disposed no longer show on Drive.",
       ],
     },
     taxSection,
     {
       icon: "sparkles",
-      title: "Ask GigTax (AI tax help)",
+      title: "Ask a tax question (AI tax help)",
       lines: [
-        `The Ask tab answers your tax questions using only official ${isUS ? "IRS" : "ATO"} guidance — no web search, no guessing.`,
+        `Open Reports and tap \u201CAsk a tax question\u201D. It answers your tax questions using only official ${isUS ? "IRS" : "ATO"} guidance — no web search, no guessing.`,
         "Great for \u201Ccan I claim this?\u201D questions about cars, phone, tolls, fees and more.",
         "If something isn't in its verified sources, it tells you and points you to a registered tax agent.",
         "Answers are general guidance, not personal tax advice.",
@@ -189,7 +194,8 @@ export default function Manual() {
       icon: "shield-checkmark",
       title: "Tax setup",
       lines: [
-        "Open Profile \u203A Tax setup to add your legal name and registration details.",
+        "Open Profile \u203A Tax setup to add your legal name and registration details. Business use (this FY) also shows in the Tax card.",
+        "Profile \u203A Service type sets whether you drive passengers, deliver, or both. Profile \u203A GPS and battery (Android) helps tracking keep running in the background.",
         isUS
           ? "Set your Tax ID (EIN/SSN) on file and estimated-tax frequency (Form 1040-ES) to keep your Schedule C accurate."
           : "Mark whether you're GST-registered so your BAS/GST summary shows correctly. Passenger drivers must register from their first dollar; delivery-only above $75,000 turnover.",
@@ -219,8 +225,9 @@ export default function Manual() {
       title: "Backups, account & your data",
       lines: [
         "Everything you log is saved securely and stays put even if the app is closed or your phone kills it in the background — your day's records won't disappear.",
+        "Reports has five tabs: Overview, Income, Expenses, Tax and Driving. Cards open when tapped, and the Period and Provider lists open under the field.",
         "Back up to your own Google Drive from Profile \u203A Backups — your receipt images and a CSV are copied to your Drive, with a daily auto-backup when you open the app.",
-        "Delete account: Profile \u203A scroll to the bottom \u203A Delete account. This permanently erases your profile, trips, income, expenses, vehicles and logged hours and returns you to a fresh start. This can't be undone.",
+        "Delete account: Profile \u203A scroll to the bottom \u203A Delete account. This permanently erases your profile, trips, income, expenses and vehicles and returns you to a fresh start. This can't be undone.",
       ],
     },
     {
