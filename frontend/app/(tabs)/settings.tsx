@@ -25,6 +25,7 @@ import { CompanyPicker } from "@/src/CompanyPicker";
 import { ueEnabled } from "@/src/ueParse";
 import { payCheckSupported, PAY_FEATURE } from "@/src/payRules";
 import { isoToAU } from "@/src/date";
+import RemindersCard from "@/src/RemindersCard";
 
 export default function Settings() {
   const { colors, mode, toggle, preference, setPreference } = useTheme();
@@ -395,6 +396,8 @@ export default function Settings() {
             ? "Compares the IRS standard mileage rate (72.5¢/mi Jan–Jun 2026, 76¢ from 1 Jul) against actual expenses and uses the larger deduction."
             : "Cents-per-km is capped at 5,000 business km/year (88c/km FY25-26, 91c from 1 Jul 2026) — full-time drivers exceed it in weeks."} />
       </ListCard>
+
+      <RemindersCard country={profile.country} gstRegistered={profile.registration_status === "registered"} />
 
       {/* Vehicles */}
       <ListCard label="Vehicles" collapsible summary={`${vehicles.length} vehicle${vehicles.length === 1 ? "" : "s"}`}>
