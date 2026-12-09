@@ -1,5 +1,9 @@
-import { Tabs } from "expo-router";
-import { Text, View } from "react-native";
+import React, { useEffect } from "react";
+import { Tabs, useRouter } from "expo-router";
+import * as Notifications from "expo-notifications";
+import { useStore } from "@/src/store";
+import { syncReminders } from "@/src/reminders";
+import { Text, View, Platform } from "react-native";
 import TrialBanner from "@/src/TrialBanner";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,6 +33,21 @@ const TAB_COLOR = (c: any): Record<string, string> => {
 export default function TabsLayout() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { profile } = useStore();
+  const router = useRouter();
+  const country = profile?.country;
+  const gst = profile?.registration_status === "registered";
+  // Keep tax-deadline reminders planned a year ahead (rolls forward each app open).
+  useEffect(() => { if (country) syncReminders(country, gst, false); }, [country, gst]);
+  // Tapping a reminder opens Reports.
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+      const url = (r.notification.request.content.data as any)?.url;
+      if (url) router.push(url as any);
+    });
+    return () => sub.remove();
+  }, [router]);
   // 72px bar plus the device's bottom inset (Android nav bar / iOS home indicator).
   const bottomInset = insets.bottom;
   return (

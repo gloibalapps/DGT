@@ -93,6 +93,8 @@ export default function Reports() {
         <ListCard>
           <ListRow testID="reports-ask" icon="chatbubble-ellipses-outline" iconColor={colors.tax} label="Ask a tax question"
             sub="Plain answers about claims, GST and your figures" onPress={() => router.push("/ask" as any)} />
+          <ListRow testID="reports-pack" icon="document-attach-outline" iconColor={colors.profit} label="Accountant pack (PDF)"
+            sub="Income, expenses, logbook and tax summary to send in one tap" onPress={() => router.push("/accountant-pack" as any)} />
         </ListCard>
       </View>
       {tab !== "drive" ? (<>

@@ -464,6 +464,10 @@ export const api = {
     const pid = await getProfileId();
     return `${BASE}/api/export?profile_id=${pid}&period=${period}&ref_date=${refDate}&${await ticketParam()}`;
   },
+  async exportPackUrl(period: string, refDate: string) {
+    const pid = await getProfileId();
+    return `${BASE}/api/export-pack?profile_id=${pid}&period=${period}&ref_date=${refDate}&${await ticketParam()}`;
+  },
   async exportMileageUrl(refDate: string) {
     const pid = await getProfileId();
     return `${BASE}/api/export-mileage?profile_id=${pid}&ref_date=${refDate}&${await ticketParam()}`;

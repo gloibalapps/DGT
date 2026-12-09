@@ -7,6 +7,7 @@ import type { Collection, Db, Doc } from "./db.ts";
 import { kbFor } from "./tax_kb.ts";
 import * as tax from "./tax.ts";
 import * as ue from "./ue.ts";
+import { accountantPackHtml } from "./pack.ts";
 import { HttpError, backupErrorText, backupProfile, decryptToken, restoreProfile, saveDriveTokens } from "./drive.ts";
 import { backfillDocuments, enrichExpense, matchExpense, planPaidScan, sha256Hex } from "./receipt_dupes.ts";
 
@@ -250,7 +251,7 @@ async function route(method: string, path: string, url: URL, req: Request, deps:
   if (method === "PUT" && path === "/api/profile") return await saveProfile(req, deps);
   if (path.startsWith("/api/reports") || path.startsWith("/api/dashboard") || path === "/api/money" ||
       path === "/api/insights" || path === "/api/performance" || path === "/api/tax-mileage" ||
-      path === "/api/export" || path === "/api/export-mileage") {
+      path === "/api/export" || path === "/api/export-mileage" || path === "/api/export-pack") {
     return await calcRoute(method, path, url, req, deps);
   }
   if (path.startsWith("/api/ue/")) return await ueRoute(method, path, url, req, deps);
@@ -1201,7 +1202,7 @@ async function calcRoute(method: string, path: string, url: URL, req: Request, d
   if (bad) return bad;
   const [profile, trips, income, expenses, vehicles] = await loadAll(deps, owner.profileId);
   const ref = refDate(url);
-  const shifts = path === "/api/reports" || path === "/api/dashboard" || path === "/api/export" || path === "/api/export-mileage" || path === "/api/tax-mileage"
+  const shifts = path === "/api/reports" || path === "/api/dashboard" || path === "/api/export" || path === "/api/export-mileage" || path === "/api/export-pack" || path === "/api/tax-mileage"
     ? []
     : await deps.db.shifts.find({ profile_id: owner.profileId }).toList(5000);
   if (path === "/api/reports") return json(tax.computeReport(profile, trips, income, expenses, url.searchParams.get("period") || "quarter", ref, vehicles));
@@ -1218,6 +1219,10 @@ async function calcRoute(method: string, path: string, url: URL, req: Request, d
   if (path === "/api/insights") return json(tax.insights(profile, income, expenses, shifts, ref));
   if (path === "/api/money") return json(tax.moneyOverview(profile, trips, income, expenses, shifts, ref, url.searchParams.get("period") || "week", vehicles));
   if (path === "/api/tax-mileage") return json(tax.taxMileage(profile, trips, income, expenses, ref, vehicles, url.searchParams.get("vehicle_id")));
+  if (path === "/api/export-pack") {
+    const html = accountantPackHtml(profile, trips, income, expenses, vehicles, url.searchParams.get("period") || "fy", ref);
+    return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", ...corsHeaders() } });
+  }
   if (path === "/api/export") {
     const period = url.searchParams.get("period") || "quarter";
     const rep = tax.computeReport(profile, trips, income, expenses, period, ref, vehicles);

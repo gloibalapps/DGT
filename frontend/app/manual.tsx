@@ -57,6 +57,7 @@ export default function Manual() {
           "Your IRS Mileage Log lives here too — tap it to review the trips behind your business-use %.",
           "\u201CSet aside for taxes\u201D estimates self-employment tax (~15.3%) plus estimated federal and state income tax to save.",
           "Tap Export CSV to download every line for your records or your accountant.",
+          "Accountant pack: tap \u201CAccountant pack (PDF)\u201D at the top of Reports, pick a tax year or quarter, and send one PDF with your Schedule C summary, estimated tax, mileage log and every entry.",
         ],
       }
     : {
@@ -70,6 +71,7 @@ export default function Manual() {
           "If you're GST-registered, the BAS/GST card gives you G1, 1A, 1B and Net GST to copy onto your BAS.",
           "\u201CSet aside for taxes\u201D estimates income tax (incl. Medicare levy) plus any GST to remit.",
           "Tap Export CSV to download every line for your records or your tax agent.",
+          "Accountant pack: tap \u201CAccountant pack (PDF)\u201D at the top of Reports, pick this or last financial year or BAS quarter, and send one PDF with your summary, BAS, estimated tax, logbook and every entry.",
         ],
       };
 
@@ -195,6 +197,7 @@ export default function Manual() {
       icon: "shield-checkmark",
       title: "Tax setup",
       lines: [
+        isUS ? "Profile \u203A Reminders: get a notification 7 days before and on the day estimated tax (1040-ES) and your tax return are due." : "Profile \u203A Reminders: get a notification 7 days before and on the day your BAS (if GST-registered) and tax return are due.",
         "Open Profile \u203A Tax setup to add your legal name and registration details. Business use (this FY) also shows in the Tax card.",
         "Profile \u203A Service type sets whether you drive passengers, deliver, or both. Profile \u203A GPS and battery (Android) helps tracking keep running in the background.",
         isUS
