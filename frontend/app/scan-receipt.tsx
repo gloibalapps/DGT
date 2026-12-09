@@ -110,7 +110,7 @@ export default function ScanReceipt() {
       if (!perm.canAskAgain) Linking.openSettings();
       return;
     }
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.4, base64: true, allowsEditing: true });
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.3, base64: true, allowsEditing: false, exif: false });
     if (!res.canceled && res.assets[0]?.base64) process([res.assets[0].base64]);
   };
 
