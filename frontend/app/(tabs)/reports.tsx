@@ -89,6 +89,12 @@ export default function Reports() {
   return (
     <Screen>
       <ScreenHeader title="" />
+      <View style={{ paddingHorizontal: 20 }}>
+        <ListCard>
+          <ListRow testID="reports-ask" icon="chatbubble-ellipses-outline" iconColor={colors.tax} label="Ask a tax question"
+            sub="Plain answers about claims, GST and your figures" onPress={() => router.push("/ask" as any)} />
+        </ListCard>
+      </View>
       {tab !== "drive" ? (<>
       <View style={{ flexDirection: "row", gap: 12, paddingHorizontal: 20, marginBottom: 8 }}>
         <View style={{ flex: 1 }}>
