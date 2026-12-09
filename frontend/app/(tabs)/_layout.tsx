@@ -35,6 +35,7 @@ export default function TabsLayout() {
     <View style={{ flex: 1 }}>
     <TrialBanner />
     <Tabs
+      backBehavior="history"
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: TAB_COLOR(colors)[route.name] || colors.accent,
@@ -61,7 +62,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="home" options={{ title: "Log", tabBarButtonTestID: "tab-home" }} />
       <Tabs.Screen name="reports" options={{ title: "Reports", tabBarButtonTestID: "tab-reports" }} />
       <Tabs.Screen name="trips" options={{ title: "Drive", tabBarButtonTestID: "tab-trips" }} />
-      <Tabs.Screen name="ask" options={{ title: "Ask", tabBarButtonTestID: "tab-ask" }} />
+      <Tabs.Screen name="ask" options={{ title: "Ask", href: null }} />
       <Tabs.Screen name="settings" options={{ title: "Profile", tabBarButtonTestID: "tab-settings" }} />
     </Tabs>
     </View>

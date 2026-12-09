@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView, Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
 import { useTheme, FONT } from "@/src/theme";
@@ -28,6 +29,7 @@ const SUGGESTIONS_US = [
 
 export default function Ask() {
   const { colors } = useTheme();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { profile } = useStore();
   const isUS = profile?.country === "US";
@@ -66,7 +68,14 @@ export default function Ask() {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={insets.top + 8}>
-        <ScreenHeader title="" />
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <Pressable testID="ask-back" accessibilityLabel="Back" hitSlop={10}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/reports" as any))}
+            style={{ paddingLeft: 16, paddingRight: 4, paddingVertical: 8 }}>
+            <Ionicons name="chevron-back" size={24} color={colors.text} />
+          </Pressable>
+          <View style={{ flex: 1 }}><ScreenHeader title="Ask a tax question" /></View>
+        </View>
         <ScrollView ref={scrollRef} style={{ flex: 1 }}
           contentContainerStyle={{ padding: 20, paddingTop: 4, paddingBottom: 8 }} showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled">
