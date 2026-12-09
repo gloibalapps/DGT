@@ -3,7 +3,7 @@ import { View, Pressable, RefreshControl } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
-import { useTheme } from "@/src/theme";
+import { useTheme, solid, tint } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { api } from "@/src/api";
 import { snapshot, restore } from "@/src/undo";
@@ -32,6 +32,8 @@ const PERIODS: { key: Period; label: string }[] = [
   { key: "quarter", label: "Quarterly" },
   { key: "year", label: "Financial Year" },
 ];
+
+const SET_ASIDE_WORD: Partial<Record<Period, string>> = { day: "Today", week: "This week", quarter: "This quarter", year: "This financial year" };
 
 interface Row { kind: "income" | "expense"; id: string; date: string; amount: number; title: string; subtitle: string; icon: any; treatment: string }
 
@@ -220,6 +222,21 @@ export default function Money_() {
         <StatTile testID="money-expenses" label="Expenses" value={fmtMoney(-mn.expenses, symbol)} tone={colors.loss} icon="trending-down" />
         <StatTile testID="money-tax" label="Est. tax" value={fmtMoney(-mn.estimated_tax, symbol)} tone={colors.tax} icon="receipt-outline" />
       </View>
+
+      {mn.estimated_tax > 0 ? (
+        <View testID="money-set-aside" style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16, padding: 14, borderRadius: 16,
+          backgroundColor: solid(colors.tax, colors.mode === "dark" ? 0.14 : 0.10, colors.surface), borderWidth: 1, borderColor: tint(colors.tax, 0.45) }}>
+          <View style={{ width: 36, height: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: tint(colors.tax, 0.2) }}>
+            <Ionicons name="wallet-outline" size={18} color={colors.tax} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodySemi">{`Put aside ${fmtMoney(mn.estimated_tax, symbol)} for tax`}</AppText>
+            <AppText variant="caption" color={colors.dim}>
+              {`${SET_ASIDE_WORD[period] || "This period"}${mn.gross > 0 ? ` · ${Math.round(mn.estimated_tax / mn.gross * 100)}% of earnings` : ""} · move it to a savings account`}
+            </AppText>
+          </View>
+        </View>
+      ) : null}
 
       {ueOn ? (
         <ListCard>
