@@ -64,6 +64,7 @@ function SubGate() {
           <Stack.Screen name="paywall" options={{ presentation: "modal" }} />
           <Stack.Screen name="manual" options={{ presentation: "modal" }} />
           <Stack.Screen name="weekly-goal" options={{ presentation: "modal" }} />
+          <Stack.Screen name="import-file" options={{ presentation: "modal" }} />
           <Stack.Screen name="tax-saved" options={{ presentation: "modal" }} />
           <Stack.Screen name="insights" />
           <Stack.Screen name="ue-jobs" />

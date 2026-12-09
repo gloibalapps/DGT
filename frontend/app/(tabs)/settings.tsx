@@ -262,6 +262,7 @@ export default function Settings() {
       {/* Backups — Google Drive */}
       {backup?.connected ? (
         <ListCard label="Backups" collapsible summary={backupStale ? "Backup overdue" : lastBackup ? `Last ${lastBackup}` : "Connected"} summaryColor={backupStale ? colors.warm : colors.profit}>
+          <ListRow testID="import-file-row" icon="download-outline" label="Import from file" sub="Bring in income, expenses or trips from a CSV" onPress={() => router.push("/import-file" as any)} />
           <ListRow icon="cloud-done-outline" iconColor={colors.profit} label="Google Drive connected"
             sub={`${backup.email || "Your Drive"} · ${lastBackup ? `last backup ${lastBackup}` : "not backed up yet"}`} />
           {backupStale ? (
@@ -305,6 +306,7 @@ export default function Settings() {
         </ListCard>
       ) : (
         <ListCard label="Backups" collapsible summary="Not connected">
+          <ListRow testID="import-file-row" icon="download-outline" label="Import from file" sub="Bring in income, expenses or trips from a CSV" onPress={() => router.push("/import-file" as any)} />
           <ListRow icon="cloud-outline" label="Back up to Google Drive"
             sub={backup?.needs_reauth ? "Reconnect needed — please connect again" : "Keep your receipts & records safe in your own Drive"} />
           <View style={{ paddingVertical: 12 }}>
