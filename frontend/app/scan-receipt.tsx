@@ -8,7 +8,6 @@ import * as ImagePicker from "expo-image-picker";
 import { useTheme } from "@/src/theme";
 import { api, todayISO, type DupeLevel } from "@/src/api";
 import { AppText, Card, IconButton, PrimaryButton, SecondaryButton, Spinner, useToast } from "@/src/ui";
-import { hashReceipt } from "@/src/receiptHash";
 import { looksAlreadySaved } from "@/src/receiptDupe";
 import { receiptStash, type PendingReceipt } from "@/src/scanStash";
 
@@ -23,41 +22,16 @@ export default function ScanReceipt() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("Checking this photo…");
 
+  // No on-device image hashing here: decoding/hashing a camera photo in JS
+  // blocked the app after the crop. The server's scan route does the exact
+  // duplicate check itself before it reads the receipt.
   const inspect = async (base64: string): Promise<PendingReceipt> => {
-    let hashed: Awaited<ReturnType<typeof hashReceipt>>;
-    try { hashed = await hashReceipt(base64); }
-    catch { hashed = { sha256: "", dhash: "", ahash: "", dhashRots: [], ahashRots: [] } as any; }
     const blank: PendingReceipt = {
-      image: base64, sha256: hashed.sha256, dhash: hashed.dhash, ahash: hashed.ahash,
-      dhashRots: hashed.dhashRots, ahashRots: hashed.ahashRots,
+      image: base64, sha256: "", dhash: "", ahash: "", dhashRots: [], ahashRots: [],
       amount: "", date: "", merchant: "", category: "other", liters: "", gst: "",
       txnTime: "", receiptNumber: "", abn: "", cardLast4: "", pump: "",
       level: null, scanSkipped: false,
     };
-    const hashes = {
-      image_sha256: hashed.sha256 || undefined,
-      client_dhash: hashed.dhash || undefined,
-      client_ahash: hashed.ahash || undefined,
-      client_dhash_rots: hashed.dhashRots,
-      client_ahash_rots: hashed.ahashRots,
-    };
-    try {
-      if (!hashed.sha256) throw new Error("no hash");
-      const pre = await api.checkExpense(hashes);
-      if (looksAlreadySaved(pre.level) && (pre.reason === "exact_image" || pre.reason === "perceptual")) {
-        const m = pre.match || {};
-        return {
-          ...blank,
-          amount: str(m.amount), date: m.date || "", merchant: m.merchant || "",
-          category: m.category || "other", liters: str(m.liters), gst: str(m.gst),
-          txnTime: m.txn_time || "", receiptNumber: m.receipt_number || "",
-          abn: m.abn || "", cardLast4: m.card_last4 || "", pump: m.pump || "",
-          level: pre.level, scanSkipped: true,
-        };
-      }
-    } catch {
-      // The scan route repeats the exact-file check before it calls the model.
-    }
     setStatus("Reading your receipt…");
     const data = await api.scanReceipt(base64);
     const level = (data.duplicate?.level || data.level || null) as DupeLevel;
@@ -110,7 +84,7 @@ export default function ScanReceipt() {
       if (!perm.canAskAgain) Linking.openSettings();
       return;
     }
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.3, base64: true, allowsEditing: false, exif: false });
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.5, base64: true, allowsEditing: true });
     if (!res.canceled && res.assets[0]?.base64) process([res.assets[0].base64]);
   };
 

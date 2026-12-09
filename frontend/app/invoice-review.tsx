@@ -112,7 +112,7 @@ export default function InvoiceReview() {
         note: note || undefined,
       };
       if (draft) {
-        body.image_sha256 = draft.sha256;
+        body.image_sha256 = draft.sha256 || undefined;
         body.client_dhash = draft.dhash || undefined;
         body.client_ahash = draft.ahash || undefined;
         body.client_dhash_rots = draft.dhashRots;
@@ -167,7 +167,7 @@ export default function InvoiceReview() {
       if (receiptImage) payload.receipt_image = receiptImage;
       const draft = batch[index];
       if (draft) {
-        payload.image_sha256 = draft.sha256;
+        payload.image_sha256 = draft.sha256 || null;
         payload.client_dhash = draft.dhash || null;
         payload.client_ahash = draft.ahash || null;
         payload.client_dhash_rots = draft.dhashRots;
