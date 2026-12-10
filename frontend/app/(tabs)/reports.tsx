@@ -98,7 +98,7 @@ export default function Reports() {
         </ListCard>
       </View>
       <View style={{ paddingHorizontal: 20, marginBottom: 8 }}>
-        <Select dropdown testID="report-section" title="Report" value={tab} onChange={(k) => { closeAllListCards(); setTab(k); }}
+        <Select dropdown testID="report-section" title="Reports" value={tab} onChange={(k) => { closeAllListCards(); setTab(k); }}
           options={TABS} />
       </View>
       {tab !== "drive" ? (<>
