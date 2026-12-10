@@ -13,7 +13,7 @@ import { DriveHistory } from "@/src/DriveHistory";
 import { RANGE_OPTIONS, rangeFor, type RangeKey } from "@/src/reportRange";
 import {
   Screen, ScreenHeader, AppText, Money, Spinner, DateField, useToast, fmtMoney,
-  Select, UnderlineTabs, HeroCard, ListCard, ListRow, closeAllListCards,
+  Select, HeroCard, ListCard, ListRow, closeAllListCards,
 } from "@/src/ui";
 
 const TABS = [
@@ -97,6 +97,10 @@ export default function Reports() {
             sub="Income, expenses, logbook and tax summary to send in one tap" onPress={() => router.push("/accountant-pack" as any)} />
         </ListCard>
       </View>
+      <View style={{ paddingHorizontal: 20, marginBottom: 8 }}>
+        <Select dropdown testID="report-section" title="Report" value={tab} onChange={(k) => { closeAllListCards(); setTab(k); }}
+          options={TABS} />
+      </View>
       {tab !== "drive" ? (<>
       <View style={{ flexDirection: "row", gap: 12, paddingHorizontal: 20, marginBottom: 8 }}>
         <View style={{ flex: 1 }}>
@@ -115,7 +119,6 @@ export default function Reports() {
         </View>
       ) : null}
       </>) : null}
-      <UnderlineTabs options={TABS} value={tab} onChange={(k) => { closeAllListCards(); setTab(k); }} testIDPrefix="rtab" />
 
       {loading || !data ? <Spinner /> : (
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
