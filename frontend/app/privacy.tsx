@@ -6,7 +6,7 @@ import { LegalDoc, LegalSection } from "@/src/legal";
 const UPDATED = "2 December 2026";
 
 const INTRO =
-  "Drivers Gig Tax (\"Drivers Gig Tax\", \"GigTax\", \"we\", \"us\") is operated by [TO CONFIRM: legal entity name], ABN [TO CONFIRM], [TO CONFIRM: postal address], South Australia. This policy explains how we handle personal information under the Privacy Act 1988 (Cth) and the Australian Privacy Principles (APPs). Contact: support@driversgigtax.app · https://driversgigtax.app/privacy";
+  "Drivers Gig Tax (\"Drivers Gig Tax\", \"GigTax\", \"we\", \"us\") is operated by Global Apps, South Australia, Australia. This policy explains how we handle personal information under the Privacy Act 1988 (Cth) and the Australian Privacy Principles (APPs). Contact: support@driversgigtax.app · https://driversgigtax.app/privacy";
 
 const SECTIONS: LegalSection[] = [
   {
