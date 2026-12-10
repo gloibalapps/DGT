@@ -229,7 +229,7 @@ export default function Manual() {
       title: "Backups, account & your data",
       lines: [
         "Everything you log is saved securely and stays put even if the app is closed or your phone kills it in the background — your day's records won't disappear.",
-        "Reports has five tabs: Overview, Income, Expenses, Tax and Driving. Cards open when tapped, and the Period and Provider lists open under the field.",
+        "Reports has a Report drop-down at the top: Overview, Income, Expenses, Tax and Driving. Cards open when tapped, and the Period and Provider lists open under the field.",
         "Back up to your own Google Drive from Profile \u203A Backups — your receipt images and a CSV are copied to your Drive, with a daily auto-backup when you open the app.",
         "Delete account: Profile \u203A scroll to the bottom \u203A Delete account. This permanently erases your profile, trips, income, expenses and vehicles and returns you to a fresh start. This can't be undone.",
       ],
