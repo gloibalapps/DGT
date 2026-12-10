@@ -349,6 +349,10 @@ export async function startManualDrive(): Promise<EnableResult> {
   const background = bg.granted;
 
   await pauseAutotrackForManual(); // don't double-count the same drive
+  // Start from a clean slate: a tracker left running (e.g. a drive left on
+  // overnight) can be throttled by Android and stop delivering fixes while
+  // still reporting "started". Always stop it before starting a new drive.
+  await hardStopManualUpdates();
   const now = Date.now();
   await writeJSON(LIVE_KEY, {
     distance: 0, lastTs: 0, startTs: now, active: true,
@@ -421,12 +425,21 @@ export async function getManualLive(): Promise<{
   };
 }
 
+/** Fully shut the drive tracker down, even if Android no longer reports it as
+ * started, and drop any GPS write still queued from the old drive. */
+async function hardStopManualUpdates(): Promise<void> {
+  if (Platform.OS === "web") return;
+  try { await Location.stopLocationUpdatesAsync(MANUAL_TASK); } catch { /* not running */ }
+  try {
+    if (await TaskManager.isTaskRegisteredAsync(MANUAL_TASK)) await TaskManager.unregisterTaskAsync(MANUAL_TASK);
+  } catch { /* noop */ }
+  ingestChain = Promise.resolve();
+}
+
 export async function stopManualDrive(): Promise<{ distanceKm: number; startTs: number; endTs: number }> {
   const live = await readJSON<Live | null>(LIVE_KEY, null);
   manualBackground = false;
-  if (await isManualRunning()) {
-    try { await Location.stopLocationUpdatesAsync(MANUAL_TASK); } catch { /* noop */ }
-  }
+  await hardStopManualUpdates();
   await writeJSON(LIVE_KEY, null);
   await resumeAutotrackIfEnabled();
   const endTs = Date.now(); // finish = when the driver tapped End drive
