@@ -142,7 +142,7 @@ export default function Guarantee() {
         <AppText variant="caption" color={owed ? colors.loss : colors.profit}>
           {owed ? `Your platform owes A$${t.top_up.toFixed(2)} top-up this cycle` : "Your earnings are at or above the minimum"}
         </AppText>
-        <AppText variant="caption" color={colors.dim} style={{ marginTop: 6 }}>
+        <AppText variant="caption" color={colors.figure} style={{ marginTop: 6 }}>
           Estimate only. The platform’s calculation is final. Tips are not included. A job accepted before 4:00 am Monday counts in the previous period.
           {data.rates_vary ? " Rates change during this cycle; each job uses the rate for its date." : ""}
           {data.rate_note ? " The 2027 rates are reported and still to be confirmed." : ""}

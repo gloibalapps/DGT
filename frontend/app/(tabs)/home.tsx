@@ -212,7 +212,7 @@ export default function Money_() {
       <HeroCard testID="money-hero" label={`Your real earnings · ${periodLabel}`} value={mn.take_home} symbol={symbol}
         valueColor={mn.take_home < 0 ? colors.loss : colors.profit}
         tone={mn.take_home < 0 ? colors.loss : colors.profit}>
-        <AppText variant="caption" color={colors.dim}>
+        <AppText variant="caption" color={colors.figure}>
           {kept != null && mn.take_home > 0 ? `Keep rate ${kept}% · ` : ""}after work expenses & estimated tax
         </AppText>
       </HeroCard>
@@ -231,7 +231,7 @@ export default function Money_() {
           </View>
           <View style={{ flex: 1 }}>
             <AppText variant="bodySemi">{`Put aside ${fmtMoney(mn.estimated_tax, symbol)} for tax`}</AppText>
-            <AppText variant="caption" color={colors.dim}>
+            <AppText variant="caption" color={colors.figure}>
               {`${SET_ASIDE_WORD[period] || "This period"}${mn.gross > 0 ? ` · ${Math.round(mn.estimated_tax / mn.gross * 100)}% of earnings` : ""} · move it to a savings account`}
             </AppText>
           </View>

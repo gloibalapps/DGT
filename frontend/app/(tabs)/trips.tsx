@@ -341,15 +341,15 @@ export default function Mileage() {
         <Card testID="gps-live-card" style={{ marginBottom: 16, padding: 20, paddingBottom: 8, alignItems: "center", backgroundColor: solid(colors.profit, colors.mode === "dark" ? 0.14 : 0.10, colors.surface), borderWidth: 1, borderColor: colors.profit + "73", overflow: "hidden", shadowOpacity: 0, elevation: 0 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
             <PulsingDot color={colors.profit} />
-            <AppText variant="label" color={colors.profit}>GPS tracking active</AppText>
+            <AppText variant="label" color={colors.figure}>GPS tracking active</AppText>
           </View>
           <View style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", height: 130 }}>
             <BreathingRings color={colors.profit} />
           <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-            <AppText style={{ fontFamily: FONT.dash, fontSize: 64, lineHeight: 68, color: colors.profit, fontVariant: ["tabular-nums"] }}>
+            <AppText style={{ fontFamily: FONT.dash, fontSize: 64, lineHeight: 68, color: colors.figure, fontVariant: ["tabular-nums"] }}>
               {dist > 0 ? (dist * cal).toFixed(1) : "0.0"}
             </AppText>
-            <AppText variant="bodySemi" color={colors.profit} style={{ marginLeft: 6 }}>{unit}</AppText>
+            <AppText variant="bodySemi" color={colors.figure} style={{ marginLeft: 6 }}>{unit}</AppText>
           </View>
           </View>
           <AppText variant="caption" color={colors.text} style={{ fontVariant: ["tabular-nums"], textAlign: "center" }}>
@@ -421,7 +421,7 @@ export default function Mileage() {
               <View testID="deduction-pill" style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 16,
                 paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.profit + "1F", borderWidth: 1, borderColor: colors.profit + "59" }}>
                 <Ionicons name="leaf-outline" size={14} color={colors.profit} />
-                <AppText variant="caption" color={colors.profit}>
+                <AppText variant="caption" color={colors.figure}>
                   Tax deduction earned · A${(biz * 0.91).toFixed(2)}
                 </AppText>
               </View>
