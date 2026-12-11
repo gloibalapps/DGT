@@ -224,7 +224,7 @@ export default function Money_() {
       </View>
 
       {mn.estimated_tax > 0 ? (
-        <View testID="money-set-aside" style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16, padding: 14, borderRadius: 16,
+        <Pressable testID="money-set-aside" onPress={() => router.push({ pathname: "/money-detail" as any, params: { section: "tax", period } })} style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16, padding: 14, borderRadius: 16,
           backgroundColor: solid(colors.tax, colors.mode === "dark" ? 0.14 : 0.10, colors.surface), borderWidth: 1, borderColor: tint(colors.tax, 0.45) }}>
           <View style={{ width: 36, height: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: tint(colors.tax, 0.2) }}>
             <Ionicons name="wallet-outline" size={18} color={colors.tax} />
@@ -235,7 +235,8 @@ export default function Money_() {
               {`${SET_ASIDE_WORD[period] || "This period"}${mn.gross > 0 ? ` · ${Math.round(mn.estimated_tax / mn.gross * 100)}% of earnings` : ""} · move it to a savings account`}
             </AppText>
           </View>
-        </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.dim} />
+        </Pressable>
       ) : null}
 
       {ueOn ? (
