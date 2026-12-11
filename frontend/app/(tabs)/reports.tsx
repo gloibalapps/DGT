@@ -89,14 +89,6 @@ export default function Reports() {
   return (
     <Screen>
       <ScreenHeader title="" />
-      <View style={{ paddingHorizontal: 20 }}>
-        <ListCard>
-          <ListRow testID="reports-ask" icon="chatbubble-ellipses-outline" iconColor={colors.tax} label="Ask a tax question"
-            sub="Plain answers about claims, GST and your figures" onPress={() => router.push("/ask" as any)} />
-          <ListRow testID="reports-pack" icon="document-attach-outline" iconColor={colors.profit} label="Accountant pack (PDF)"
-            sub="Income, expenses, logbook and tax summary to send in one tap" onPress={() => router.push("/accountant-pack" as any)} />
-        </ListCard>
-      </View>
       <View style={{ paddingHorizontal: 20, marginBottom: 8 }}>
         <Select dropdown testID="report-section" title="Reports" value={tab} onChange={(k) => { closeAllListCards(); setTab(k); }}
           options={TABS} />
@@ -201,6 +193,15 @@ export default function Reports() {
               <Helper c={colors} text="Estimate from records entered in the app — not a lodged return or BAS." />
             </>
           ) : null}
+
+          <View style={{ marginTop: 16 }}>
+            <ListCard>
+              <ListRow testID="reports-ask" icon="chatbubble-ellipses-outline" iconColor={colors.tax} label="Ask a tax question"
+                sub="Plain answers about claims, GST and your figures" onPress={() => router.push("/ask" as any)} />
+              <ListRow testID="reports-pack" icon="document-attach-outline" iconColor={colors.profit} label="Accountant pack (PDF)"
+                sub="Income, expenses, logbook and tax summary to send in one tap" onPress={() => router.push("/accountant-pack" as any)} />
+            </ListCard>
+          </View>
         </ScrollView>
       )}
 
