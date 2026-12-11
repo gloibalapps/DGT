@@ -57,7 +57,7 @@ export default function Manual() {
           "Your IRS Mileage Log lives here too — tap it to review the trips behind your business-use %.",
           "\u201CSet aside for taxes\u201D estimates self-employment tax (~15.3%) plus estimated federal and state income tax to save.",
           "Tap Export CSV to download every line for your records or your accountant.",
-          "Accountant pack: tap \u201CAccountant pack (PDF)\u201D at the bottom of Reports, pick a tax year or quarter, and send one PDF with your Schedule C summary, estimated tax, mileage log and every entry.",
+          "Accountant pack: tap \u201CAccountant pack (PDF)\u201D under Net profit on Reports \u203A Overview, pick a tax year or quarter, and send one PDF with your Schedule C summary, estimated tax, mileage log and every entry.",
         ],
       }
     : {
@@ -71,7 +71,7 @@ export default function Manual() {
           "If you're GST-registered, the BAS/GST card gives you G1, 1A, 1B and Net GST to copy onto your BAS.",
           "\u201CSet aside for taxes\u201D estimates income tax (incl. Medicare levy) plus any GST to remit.",
           "Tap Export CSV to download every line for your records or your tax agent.",
-          "Accountant pack: tap \u201CAccountant pack (PDF)\u201D at the bottom of Reports, pick this or last financial year or BAS quarter, and send one PDF with your summary, BAS, estimated tax, logbook and every entry.",
+          "Accountant pack: tap \u201CAccountant pack (PDF)\u201D under Net profit on Reports \u203A Overview, pick this or last financial year or BAS quarter, and send one PDF with your summary, BAS, estimated tax, logbook and every entry.",
         ],
       };
 
@@ -83,7 +83,7 @@ export default function Manual() {
         "GigTax turns your driving into the income, mileage and tax figures you actually need to lodge.",
         "Built for taxi, rideshare and courier drivers (Uber, DoorDash, Uber Eats, Menulog, Amazon Flex, or your own taxi or courier company).",
         "Everything you log is saved securely so your income, mileage and tax figures are always up to date.",
-        "The bottom tabs are your main areas: Drive, Log, Reports and Profile. The app opens on Drive. Ask a tax question and the Accountant pack are at the bottom of Reports.",
+        "The bottom tabs are your main areas: Drive, Log, Reports and Profile. The app opens on Drive. Ask a tax question, the Accountant pack and Minimum guarantee sit under the Net profit card on Reports \u203A Overview.",
         "Tip: drop-down lists open right under the field you tap, and short pick-lists show as radio buttons.",
       ],
     },
@@ -187,7 +187,7 @@ export default function Manual() {
       icon: "sparkles",
       title: "Ask a tax question (AI tax help)",
       lines: [
-        `Open Reports, scroll to the bottom and tap \u201CAsk a tax question\u201D. It answers your tax questions using only official ${isUS ? "IRS" : "ATO"} guidance — no web search, no guessing.`,
+        `Open Reports \u203A Overview and tap \u201CAsk a tax question\u201D. It answers your tax questions using only official ${isUS ? "IRS" : "ATO"} guidance — no web search, no guessing.`,
         "Great for \u201Ccan I claim this?\u201D questions about cars, phone, tolls, fees and more.",
         "If something isn't in its verified sources, it tells you and points you to a registered tax agent.",
         "Answers are general guidance, not personal tax advice.",
