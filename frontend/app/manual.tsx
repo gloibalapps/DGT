@@ -209,8 +209,8 @@ export default function Manual() {
       icon: "shield-checkmark",
       title: "Tax setup",
       lines: [
-        isUS ? "Profile \u203A Reminders: get a notification 7 days before and on the day estimated tax (1040-ES) and your tax return are due." : "Profile \u203A Reminders: get a notification 7 days before and on the day your BAS (if GST-registered) and tax return are due.",
-        "Open Profile \u203A Tax setup to add your legal name and registration details. Business use (this FY) also shows in the Tax card.",
+        isUS ? "Profile \u203A Tax reminders: get a notification 7 days before and on the day estimated tax (1040-ES) and your tax return are due." : "Profile \u203A Tax reminders: get a notification 7 days before and on the day your BAS (if GST-registered) and tax return are due.",
+        "Open Profile \u203A Tax setup to add your legal name and registration details. Business use (this FY) also shows in the Tax settings card.",
         "Profile \u203A Service type sets whether you drive passengers, deliver, or both. Profile \u203A GPS and battery (Android) helps tracking keep running in the background.",
         isUS
           ? "Set your Tax ID (EIN/SSN) on file and estimated-tax frequency (Form 1040-ES) to keep your Schedule C accurate."
