@@ -82,7 +82,7 @@ export default function Onboarding() {
         await reloadVehicles();
       } catch { /* non-blocking */ }
     }
-    router.replace("/(tabs)/home" as any);
+    router.replace("/(tabs)/trips" as any);
   };
 
   const next = () => {

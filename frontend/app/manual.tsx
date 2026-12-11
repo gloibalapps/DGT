@@ -83,7 +83,7 @@ export default function Manual() {
         "GigTax turns your driving into the income, mileage and tax figures you actually need to lodge.",
         "Built for taxi, rideshare and courier drivers (Uber, DoorDash, Uber Eats, Menulog, Amazon Flex, or your own taxi or courier company).",
         "Everything you log is saved securely so your income, mileage and tax figures are always up to date.",
-        "The bottom tabs are your main areas: Log, Reports, Drive and Profile. Ask a tax question lives at the top of Reports.",
+        "The bottom tabs are your main areas: Drive, Log, Reports and Profile. The app opens on Drive. Ask a tax question lives at the top of Reports.",
         "Tip: drop-down lists open right under the field you tap, and short pick-lists show as radio buttons.",
       ],
     },
