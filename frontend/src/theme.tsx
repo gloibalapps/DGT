@@ -9,6 +9,8 @@ export interface Palette {
   surface: string;
   surfaceAlt: string;
   text: string;
+  /** Big figures on coloured cards: pale silver in dark mode, soft slate in light. */
+  figure: string;
   dim: string;
   accent: string;
   profit: string;
@@ -29,6 +31,7 @@ const DARK: Palette = {
   surface: "#111F31",
   surfaceAlt: "#16293F",
   text: "#F1F5F9",
+  figure: "#D3D9E2",
   dim: "#A6B8CE",
   accent: "#38BDF8",
   profit: "#2BD47D",
@@ -51,6 +54,7 @@ const LIGHT: Palette = {
   surface: "#FFFFFF",
   surfaceAlt: "#F1F4F8",
   text: "#0F172A",
+  figure: "#475569",
   dim: "#5B6475",
   accent: "#0A5FB8",
   profit: "#13703A",
