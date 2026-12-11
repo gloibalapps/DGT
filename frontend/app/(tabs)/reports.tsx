@@ -122,18 +122,22 @@ export default function Reports() {
 
           {tab === "overview" ? (
             <>
-              {payCheckOn(profile) || payRuleApplies(profile) ? (
-                <ListCard>
-                  <ListRow testID="reports-ue-guarantee" icon="shield-checkmark-outline" iconColor={colors.warm} label={PAY_FEATURE}
-                    sub={payCheckOn(profile) ? "Engaged-time check, top-up owed & export" : "Minimum pay rules where you drive"} onPress={() => router.push("/guarantee" as any)} />
-                </ListCard>
-              ) : null}
               <HeroCard testID="hero-net-profit" label="Net profit (est.)" value={data.tax.taxable_profit} symbol={sym}
                 valueColor={signColor(data.tax.taxable_profit)} tone={signColor(data.tax.taxable_profit)}>
                 <AppText variant="caption" color={colors.dim} style={{ fontVariant: ["tabular-nums"] }}>
                   Income {money(data.tax.gross_income)} · Deductions {money(data.tax.total_deductions)}
                 </AppText>
               </HeroCard>
+              <ListCard>
+                <ListRow testID="reports-ask" icon="chatbubble-ellipses-outline" iconColor={colors.tax} label="Ask a tax question"
+                  sub="Plain answers about claims, GST and your figures" onPress={() => router.push("/ask" as any)} />
+                <ListRow testID="reports-pack" icon="document-attach-outline" iconColor={colors.profit} label="Accountant pack (PDF)"
+                  sub="Income, expenses, logbook and tax summary to send in one tap" onPress={() => router.push("/accountant-pack" as any)} />
+                {payCheckOn(profile) || payRuleApplies(profile) ? (
+                  <ListRow testID="reports-ue-guarantee" icon="shield-checkmark-outline" iconColor={colors.warm} label={PAY_FEATURE}
+                    sub={payCheckOn(profile) ? "Engaged-time check, top-up owed & export" : "Minimum pay rules where you drive"} onPress={() => router.push("/guarantee" as any)} />
+                ) : null}
+              </ListCard>
             </>
           ) : null}
 
@@ -193,15 +197,6 @@ export default function Reports() {
               <Helper c={colors} text="Estimate from records entered in the app — not a lodged return or BAS." />
             </>
           ) : null}
-
-          <View style={{ marginTop: 16 }}>
-            <ListCard>
-              <ListRow testID="reports-ask" icon="chatbubble-ellipses-outline" iconColor={colors.tax} label="Ask a tax question"
-                sub="Plain answers about claims, GST and your figures" onPress={() => router.push("/ask" as any)} />
-              <ListRow testID="reports-pack" icon="document-attach-outline" iconColor={colors.profit} label="Accountant pack (PDF)"
-                sub="Income, expenses, logbook and tax summary to send in one tap" onPress={() => router.push("/accountant-pack" as any)} />
-            </ListCard>
-          </View>
         </ScrollView>
       )}
 
