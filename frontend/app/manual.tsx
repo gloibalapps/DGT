@@ -56,7 +56,7 @@ export default function Manual() {
           "\u201CWhich method is better?\u201D compares the IRS standard mileage rate against your actual car costs and recommends the larger deduction.",
           "Your IRS Mileage Log lives here too — tap it to review the trips behind your business-use %.",
           "\u201CSet aside for taxes\u201D estimates self-employment tax (~15.3%) plus estimated federal and state income tax to save.",
-          "Tap Export CSV to download every line for your records or your accountant.",
+          "Tap Accountant pack (PDF) under Net profit to send every line to your accountant; Reports \u203A Driving \u203A Motor vehicle report exports your mileage log.",
           "Accountant pack: tap \u201CAccountant pack (PDF)\u201D under Net profit on Reports \u203A Overview, pick a tax year or quarter, and send one PDF with your Schedule C summary, estimated tax, mileage log and every entry.",
         ],
       }
@@ -70,7 +70,7 @@ export default function Manual() {
           "Your ATO Logbook lives here too — tap it to review the trips behind your business-use %.",
           "If you're GST-registered, the BAS/GST card gives you G1, 1A, 1B and Net GST to copy onto your BAS.",
           "\u201CSet aside for taxes\u201D estimates income tax (incl. Medicare levy) plus any GST to remit.",
-          "Tap Export CSV to download every line for your records or your tax agent.",
+          "Tap Accountant pack (PDF) under Net profit to send every line to your tax agent; Reports \u203A Driving \u203A Motor vehicle report exports your mileage log.",
           "Accountant pack: tap \u201CAccountant pack (PDF)\u201D under Net profit on Reports \u203A Overview, pick this or last financial year or BAS quarter, and send one PDF with your summary, BAS, estimated tax, logbook and every entry.",
         ],
       };
@@ -107,11 +107,8 @@ export default function Manual() {
         "Switch the period tabs at the top between Daily, Weekly, Quarterly and Financial Year — every card updates. The same four periods are used on the Reports tab too.",
         "YOUR REAL EARNINGS (top of the screen): your take-home after expenses and estimated tax, with Earnings, Expenses and Est. tax tiles and your Keep Rate — how many cents you keep from every dollar.",
         "PUT ASIDE FOR TAX: under the tiles, a purple card tells you how much to set aside for tax for the period you picked. Move it to a savings account so there is no bill shock. GST is not included, so GST-registered drivers set that aside too.",
-        "Performance, Where your money went, Tax position and Deductions now live in Reports \u2192 Insights, where the cards are tap-to-open and expand right on the page. Only one opens at a time, and each shows a quick figure on the right so you can glance without opening.",
-        "PERFORMANCE: real $/hour and gross $/hour (per online hour), plus real $/active hour, utilisation, and $ / cost / profit per km/mile — with a per-app $/active-hour breakdown.",
-        "ONLINE vs ACTIVE hours: Online hours are your whole session on the road (log on → log off). Active hours are the time you're actually on a job making money — logged per app (Uber Eats, DoorDash…) since many drivers run several at once. Utilisation = active ÷ online.",
-        "TAX POSITION: whether you're ahead or behind on tax set-aside — tap \u201CUpdate tax set aside\u201D to log what you've put away. DEDUCTIONS: everything you've claimed year to date.",
-        "Best/worst days, your best platform and your best times to drive live together under Driving insights (Reports \u2192 Insights).",
+        "TAX POSITION: tap the purple card to see whether you're ahead or behind on tax for the year, then tap \u201CUpdate tax set aside\u201D to log what you've put away.",
+        "Driving insights (Reports \u203A Driving \u203A Driving insights): your best days and times to drive, best and toughest shift, platforms and a weekly recap.",
       ],
     },
     {
@@ -234,7 +231,7 @@ export default function Manual() {
       title: "Tips for a bullet-proof logbook",
       lines: [
         "Tag every trip Business or Personal on the day — it's quick and keeps your % accurate.",
-        "Keep 12 continuous weeks of trips for a valid ATO logbook (AU); keep a mileage log all year (US).",
+        "Keep 12 continuous weeks of trips for a valid ATO logbook (AU); keep a mileage log all year (US). See it any time in Reports \u203A Driving \u203A ATO logbook (IRS mileage log in the US).",
         "Snap receipts as you go so nothing is missed at tax time.",
         "Enter odometer readings at the start and end of the tax year.",
       ],

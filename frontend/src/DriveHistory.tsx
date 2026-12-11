@@ -47,6 +47,8 @@ export function DriveHistory() {
       <ListCard label="Vehicle report">
         <ListRow testID="mileage-export" icon="download-outline" label="Motor vehicle report"
           sub={trips.length ? undefined : "Add a trip or start a GPS drive first"} onPress={trips.length ? exportReport : undefined} />
+        <ListRow testID="logbook-open" icon="book-outline" label={profile?.country === "US" ? "IRS mileage log" : "ATO logbook"}
+          sub={profile?.country === "US" ? "Business vs personal miles for the tax year" : "12-week logbook and business-use %"} onPress={() => router.push("/logbook" as any)} />
       </ListCard>
       <ListCard collapsible defaultOpen={false} label="Driving history"
         summary={`${trips.length} trip${trips.length === 1 ? "" : "s"}`}>
