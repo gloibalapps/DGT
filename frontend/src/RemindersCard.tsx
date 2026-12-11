@@ -28,7 +28,7 @@ export default function RemindersCard({ country, gstRegistered }: { country: str
 
   const anyOn = (showBas && prefs.bas) || prefs.ret;
   return (
-    <ListCard label="Reminders" collapsible summary={anyOn ? (next[0] ? `Next ${fmt(next[0].date)}` : "On") : "Off"} summaryColor={anyOn ? colors.profit : undefined}>
+    <ListCard label="Tax reminders" collapsible summary={anyOn ? (next[0] ? `Next ${fmt(next[0].date)}` : "On") : "Off"} summaryColor={anyOn ? colors.profit : undefined}>
       {showBas ? (
         <ListRow testID="rem-bas" icon="notifications-outline" label={us ? "Estimated tax reminders" : "BAS reminders"}
           sub={us ? "Form 1040-ES: 15 Apr, 15 Jun, 15 Sep, 15 Jan" : "Quarterly BAS: 28 Oct, 28 Feb, 28 Apr, 28 Jul"}

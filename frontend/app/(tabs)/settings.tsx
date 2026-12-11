@@ -384,7 +384,7 @@ export default function Settings() {
       ) : null}
 
       {/* Tax */}
-      <ListCard label="Tax" collapsible summary={taxComplete ? "Complete" : "Needs setup"} summaryColor={taxComplete ? colors.profit : colors.warm}>
+      <ListCard label="Tax settings" collapsible summary={taxComplete ? "Complete" : "Needs setup"} summaryColor={taxComplete ? colors.profit : colors.warm}>
         <ListRow label="Business use (this FY)" sub="From your tagged trips — read-only" value={bizPct == null ? "—" : `${bizPct}%`} />
         <ListRow testID="set-tax-setup" icon={taxComplete ? "checkmark-circle" : "alert-circle-outline"}
           iconColor={taxComplete ? colors.profit : colors.warm} label="Tax setup"
