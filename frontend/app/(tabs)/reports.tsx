@@ -124,7 +124,7 @@ export default function Reports() {
             <>
               <HeroCard testID="hero-net-profit" label="Net profit (est.)" value={data.tax.taxable_profit} symbol={sym}
                 valueColor={signColor(data.tax.taxable_profit)} tone={signColor(data.tax.taxable_profit)}>
-                <AppText variant="caption" color={colors.dim} style={{ fontVariant: ["tabular-nums"] }}>
+                <AppText variant="caption" color={colors.figure} style={{ fontVariant: ["tabular-nums"] }}>
                   Income {money(data.tax.gross_income)} · Deductions {money(data.tax.total_deductions)}
                 </AppText>
               </HeroCard>
@@ -144,7 +144,7 @@ export default function Reports() {
           {tab === "income" ? (
             <>
               <HeroCard label="Total income" value={data.income.gross} symbol={sym} valueColor={colors.profit} tone={colors.profit}>
-                <AppText variant="caption" color={colors.dim}>{data.income.count} transactions</AppText>
+                <AppText variant="caption" color={colors.figure}>{data.income.count} transactions</AppText>
               </HeroCard>
               <ListCard>
                 <ListRow testID="row-income-all" label="View all transactions" onPress={drillIncome} />
@@ -180,7 +180,7 @@ export default function Reports() {
           {tab === "tax" ? (
             <>
               <HeroCard label="Estimated income tax" value={data.tax.income_tax_est} symbol={sym} valueColor={colors.tax} tone={colors.tax}>
-                <AppText variant="caption" color={colors.dim}>Business use {data.tax.business_use_pct}%</AppText>
+                <AppText variant="caption" color={colors.figure}>Business use {data.tax.business_use_pct}%</AppText>
               </HeroCard>
               <ListCard label="Taxable profit" collapsible summary={money(data.tax.taxable_profit)}>
                 <ListRow label="Gross business income" value={money(data.tax.gross_income)} />

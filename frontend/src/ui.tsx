@@ -239,7 +239,7 @@ export function HeroCard({ label, value, symbol = "$", valueColor, children, tes
     : null;
   return (
     <Card testID={testID} style={[{ padding: 20, marginBottom: 16, alignItems: "center" }, toneStyle]}>
-      <AppText variant="label" color={colors.dim} style={{ textAlign: "center" }}>{label}</AppText>
+      <AppText variant="label" color={colors.figure} style={{ textAlign: "center" }}>{label}</AppText>
       <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "center", marginTop: 4 }}>
         {display != null ? (
           <Text style={{ fontFamily: FONT.dash, fontSize: 48, color: colors.figure, fontVariant: ["tabular-nums"], letterSpacing: -0.5 }}
@@ -267,7 +267,7 @@ export function StatTile({ label, value, tone, icon, testID, style }:
     }, style]}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 6, maxWidth: "100%" }}>
         {icon ? <Ionicons name={icon} size={14} color={tone} style={{ marginRight: 5 }} /> : null}
-        <AppText variant="caption" color={colors.dim} numberOfLines={1} style={{ flexShrink: 1, textAlign: "center" }}>{label}</AppText>
+        <AppText variant="caption" color={colors.figure} numberOfLines={1} style={{ flexShrink: 1, textAlign: "center" }}>{label}</AppText>
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}
         style={{ fontFamily: FONT.dash, fontSize: 28, lineHeight: 34, textAlign: "center", color: colors.figure, fontVariant: ["tabular-nums"], letterSpacing: -0.3, maxWidth: "100%" }}>{value}</Text>
