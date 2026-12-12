@@ -210,6 +210,7 @@ export default function MoneyDetail() {
           <Card style={{ marginBottom: 14, borderColor: tp.status === "behind" ? colors.loss : colors.profit }}>
             <AppText variant="caption" color={colors.dim} style={{ marginBottom: 4 }}>Year to date · {tp.tax_year_label}</AppText>
             <Line label="Estimated tax owed" value={tp.owed_ytd} symbol={symbol} strong />
+            {(tp.components || []).length > 1 ? (tp.components as any[]).map((c) => <Line key={c.label} label={`  ${c.label}`} value={c.amount} symbol={symbol} />) : null}
             <Line label="You've set aside" value={tp.set_aside} symbol={symbol} strong />
             <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 6 }} />
             <View style={{ flexDirection: "row", alignItems: "center" }}>
