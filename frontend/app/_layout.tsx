@@ -65,6 +65,7 @@ function SubGate() {
           <Stack.Screen name="manual" options={{ presentation: "modal" }} />
           <Stack.Screen name="import-file" options={{ presentation: "modal" }} />
           <Stack.Screen name="accountant-pack" options={{ presentation: "modal" }} />
+          <Stack.Screen name="export-csv" options={{ presentation: "modal" }} />
           <Stack.Screen name="tax-saved" options={{ presentation: "modal" }} />
           <Stack.Screen name="insights" />
           <Stack.Screen name="ue-jobs" />

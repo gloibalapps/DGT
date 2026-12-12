@@ -119,6 +119,7 @@ export default function Manual() {
         "Tag each expense with a category (fuel, tolls, vehicle, phone, other) and the vehicle it belongs to.",
         "Tap Scan receipt (above Add income / Add expense) and GigTax reads the amount and supplier for you.",
         ...(isUS ? [] : ["Delivery jobs (Australian food delivery): log each job under your earnings on the Log tab so GigTax can check the legal minimum pay — see \u201CDelivery jobs & minimum guarantee\u201D below."]),
+        "Export CSV: Profile \u203A Backups \u203A Export CSV sends your income, expenses and trips for this or last financial year (or BAS quarter) as a spreadsheet you can open in Excel or Google Sheets.",
         "Import from file: Profile \u203A Backups \u203A Import from file brings in income, expenses or trips from a CSV (another app, a spreadsheet saved as CSV, or your own export). Pick what the file holds, choose it, check the preview and tap Import. Entries already in GigTax are skipped.",
         "To delete a scanned receipt photo, open the expense, tap \u201CRemove photo\u201D under the image, then Save — the expense stays, the photo goes.",
         ...(isUS ? [] : ["Rideshare (passengers): enter the FULL passenger fare before the platform's commission — GST is worked out on the whole fare. Log the platform's commission separately as an expense so you still claim it (and its GST credit)."]),
