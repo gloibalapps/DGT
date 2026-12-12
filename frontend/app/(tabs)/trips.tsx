@@ -413,9 +413,9 @@ export default function Mileage() {
               })}
             </View>
             <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
-              <StatTile label="Business" value={`${biz.toFixed(1)} ${unit}`} tone={colors.accent} icon="briefcase-outline" />
-              <StatTile label="Private" value={`${priv.toFixed(1)} ${unit}`} tone={colors.dim} icon="person-outline" />
-              <StatTile label="Use" value={`${pct}%`} tone={colors.accent} icon="pie-chart-outline" />
+              <StatTile label="Business" value={biz.toFixed(1)} unit={unit} size={26} tone={colors.accent} icon="briefcase-outline" />
+              <StatTile label="Private" value={priv.toFixed(1)} unit={unit} size={26} tone={colors.dim} icon="person-outline" />
+              <StatTile label="Use" value={`${pct}%`} unit="business" size={26} tone={colors.accent} icon="pie-chart-outline" />
             </View>
             {!tracking && profile?.country === "AU" && unit === "km" ? (
               <View testID="deduction-pill" style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 16,
