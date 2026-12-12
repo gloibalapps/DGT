@@ -78,9 +78,9 @@ export default function Manual() {
   const sections: Sect[] = [
     {
       icon: "rocket",
-      title: "Welcome to GigTax",
+      title: "Welcome to Drivers Gig Tax",
       lines: [
-        "GigTax turns your driving into the income, mileage and tax figures you actually need to lodge.",
+        "Drivers Gig Tax turns your driving into the income, mileage and tax figures you actually need to lodge.",
         "Built for taxi, rideshare and courier drivers (Uber, DoorDash, Uber Eats, Menulog, Amazon Flex, or your own taxi or courier company).",
         "Everything you log is saved securely so your income, mileage and tax figures are always up to date.",
         "The bottom tabs are your main areas: Drive, Log, Reports and Profile. The app opens on Drive. Ask a tax question, the Accountant pack and Minimum guarantee sit under the Estimated net profit card on Reports \u203A Overview.",
@@ -117,10 +117,10 @@ export default function Manual() {
       lines: [
         "On the Log tab, the Scan receipt, Add income and Add expense buttons sit right under the set-aside card. Tap Add income or Add expense to log an entry.",
         "Tag each expense with a category (fuel, tolls, vehicle, phone, other) and the vehicle it belongs to.",
-        "Tap Scan receipt (above Add income / Add expense) and GigTax reads the amount and supplier for you.",
-        ...(isUS ? [] : ["Delivery jobs (Australian food delivery): log each job under your earnings on the Log tab so GigTax can check the legal minimum pay — see \u201CDelivery jobs & minimum guarantee\u201D below."]),
+        "Tap Scan receipt (above Add income / Add expense) and Drivers Gig Tax reads the amount and supplier for you.",
+        ...(isUS ? [] : ["Delivery jobs (Australian food delivery): log each job under your earnings on the Log tab so Drivers Gig Tax can check the legal minimum pay — see \u201CDelivery jobs & minimum guarantee\u201D below."]),
         "Export CSV: Profile \u203A Backups \u203A Export CSV sends your income, expenses and trips for this or last financial year (or BAS quarter) as a spreadsheet you can open in Excel or Google Sheets.",
-        "Import from file: Profile \u203A Backups \u203A Import from file brings in income, expenses or trips from a CSV (another app, a spreadsheet saved as CSV, or your own export). Pick what the file holds, choose it, check the preview and tap Import. Entries already in GigTax are skipped.",
+        "Import from file: Profile \u203A Backups \u203A Import from file brings in income, expenses or trips from a CSV (another app, a spreadsheet saved as CSV, or your own export). Pick what the file holds, choose it, check the preview and tap Import. Entries already in Drivers Gig Tax are skipped.",
         "To delete a scanned receipt photo, open the expense, tap \u201CRemove photo\u201D under the image, then Save — the expense stays, the photo goes.",
         ...(isUS ? [] : ["Rideshare (passengers): enter the FULL passenger fare before the platform's commission — GST is worked out on the whole fare. Log the platform's commission separately as an expense so you still claim it (and its GST credit)."]),
         "Tap the History header to expand your entries for the selected period; tap any entry to edit or delete it. Almost every delete has an Undo button for a few seconds.",
@@ -133,7 +133,7 @@ export default function Manual() {
         "Who it's for: Australian food delivery drivers. Since 17 Aug 2026 a Fair Work Commission order sets a minimum pay per engaged hour (A$32 car, A$31.50 motorbike, A$31.30 bicycle). Engaged time runs from accepting a job to finishing it. Rideshare is not covered.",
         "Where: on the Log tab, the Delivery jobs card sits under your earnings. It shows when your Service type in Profile includes delivery and you have a food delivery app (such as Uber Eats or DoorDash) in your platforms.",
         "Adding jobs: set the Date and Food app for new jobs (they stay set until you change them), then tap Add Job and enter the date, start time, how long it took and what you earned. Tips are not counted. Add Promo records quest or promotion money separately.",
-        "Scanning: tap Take photo and photograph the earnings list on another phone or tablet — Uber blocks screenshots. GigTax reads each complete job; cut-off rows are skipped and jobs already saved are not added twice. You can also tap Speak a Job and say the date, start time, duration and amount.",
+        "Scanning: tap Take photo and photograph the earnings list on another phone or tablet — Uber blocks screenshots. Drivers Gig Tax reads each complete job; cut-off rows are skipped and jobs already saved are not added twice. You can also tap Speak a Job and say the date, start time, duration and amount.",
         "Check before saving: rows missing anything show amber — fill them in, then tap Save jobs. Tick saved jobs and tap Verify once you've checked them against the app, or Delete to remove them.",
         "Finding jobs: pick the Earnings period (21-day cycles from 17 Aug 2026) and Week, then narrow by App, Type, Verified, From/To dates or Search (amount, time or quest).",
         "Minimum guarantee: open Reports \u203A Overview \u203A Minimum guarantee. Each week and the full cycle show Jobs, Earnings (incl. promotions), Engaged time and Effective rate. Overlapping orders only count once. If your rate is below the minimum it shows the Top-up owed; otherwise Minimum met.",
@@ -166,7 +166,7 @@ export default function Manual() {
         "For your logbook: either figure is fine to use. The app's odometer check on the Drive tab flags any GPS-vs-odometer gap so you can spot something unusual. If you prefer your logbook to match the odometer exactly, just edit the trip's distance to your odometer reading.",
         "Tip: the tracker only counts real movement (over ~4 metres between points) and samples often so the path hugs the road — keeping GPS as close to your odometer as possible.",
         "Make it match exactly (GPS calibration): each car has a GPS Calibration % in Profile \u203A Vehicles. If a drive doesn't match your dash, set it there (e.g. tracked 32.4 km but odometer 33 → 102%).",
-        "Easiest way to calibrate: after ending a GPS drive, type what your odometer showed for that drive in the \u201COn your odometer?\u201D box before tagging Business/Private — GigTax logs the exact distance AND auto-sets that car's calibration % for next time. No maths needed.",
+        "Easiest way to calibrate: after ending a GPS drive, type what your odometer showed for that drive in the \u201COn your odometer?\u201D box before tagging Business/Private — Drivers Gig Tax logs the exact distance AND auto-sets that car's calibration % for next time. No maths needed.",
       ],
     },
     ...(isUS ? [] : [{
@@ -222,7 +222,7 @@ export default function Manual() {
       icon: "star",
       title: "Subscription",
       lines: [
-        "GigTax comes with a 14-day free trial — you won't be charged until it ends, then A$9.99/month or A$99/year (US$7.99 / US$79 in the US). Cancel anytime.",
+        "Drivers Gig Tax comes with a 14-day free trial — you won't be charged until it ends, then A$9.99/month or A$99/year (US$7.99 / US$79 in the US). Cancel anytime.",
         "Manage or start your subscription in Profile \u203A Subscription.",
         "Purchases are handled securely through the App Store or Google Play.",
       ],
@@ -251,7 +251,7 @@ export default function Manual() {
       icon: "information-circle",
       title: "Important",
       lines: [
-        "GigTax gives estimates to help you plan — it is not tax advice.",
+        "Drivers Gig Tax gives estimates to help you plan — it is not tax advice.",
         "Your final figures depend on your actual records and your country's tax rules.",
         "Always confirm with a registered tax professional before you lodge.",
       ],

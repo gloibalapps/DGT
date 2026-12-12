@@ -159,7 +159,7 @@ export default function Settings() {
     const choices = [0, 1, 2].filter((i) => i === 0 || hist[i]);
     Alert.alert(
       "Restore from Drive",
-      "GigTax keeps your 3 most recent backups. Choose one to restore. Matching records are updated — nothing is duplicated.",
+      "Drivers Gig Tax keeps your 3 most recent backups. Choose one to restore. Matching records are updated — nothing is duplicated.",
       choices.map((i) => ({ text: i === 0 ? `Latest (${when(0)})` : `${i === 1 ? "Previous" : "Two back"} (${when(i)})`, onPress: () => doRestore(i) })),
       { cancelable: true },
     );
@@ -252,7 +252,7 @@ export default function Settings() {
 
       {/* Subscription */}
       <ListCard label="Subscription" collapsible summary={subActive ? "Active" : "Not subscribed"} summaryColor={subActive ? colors.profit : undefined}>
-        <ListRow testID="set-subscription" icon="star-outline" label={subActive ? "GigTax" : "Subscribe to GigTax"}
+        <ListRow testID="set-subscription" icon="star-outline" label={subActive ? "Drivers Gig Tax" : "Subscribe to Drivers Gig Tax"}
           sub={subDetail}
           value={subActive ? "Active" : undefined} valueColor={colors.profit}
           onPress={() => router.push("/paywall" as any)} />
@@ -385,7 +385,7 @@ export default function Settings() {
       {Platform.OS === "android" ? (
         <ListCard label="GPS and battery" collapsible summary="Background tracking">
           <ListRow testID="battery-optimization" label="Battery & background tracking"
-            sub="Allow GigTax to run without battery limits so tracking isn't stopped." onPress={openBatterySettings} />
+            sub="Allow Drivers Gig Tax to run without battery limits so tracking isn't stopped." onPress={openBatterySettings} />
         </ListCard>
       ) : null}
 

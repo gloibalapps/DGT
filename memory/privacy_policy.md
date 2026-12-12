@@ -1,7 +1,7 @@
 # Drivers Gig Tax — Privacy Policy
 Last updated: 4 November 2026
 
-Drivers Gig Tax ("Drivers Gig Tax", "GigTax", "we", "us") is operated by Global Apps, South Australia, Australia. This policy explains how we handle personal information under the Privacy Act 1988 (Cth) and the Australian Privacy Principles (APPs). Contact: support@driversgigtax.app · https://driversgigtax.app/privacy
+Drivers Gig Tax ("Drivers Gig Tax", "we", "us") is operated by Global Apps, South Australia, Australia. This policy explains how we handle personal information under the Privacy Act 1988 (Cth) and the Australian Privacy Principles (APPs). Contact: support@driversgigtax.app · https://driversgigtax.app/privacy
 
 ## 1. What we collect
 - Account: name, email and profile picture from Google Sign-In; Apple user identifier and (possibly private-relay) email from Sign in with Apple.

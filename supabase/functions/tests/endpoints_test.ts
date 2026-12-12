@@ -96,7 +96,7 @@ Deno.test("overlapping trips are 409 and a ticket downloads csv", async () => {
   const ticket = await (await call(d, "/api/auth/ticket", auth(token, { method: "POST" }))).json();
   const csv = await call(d, `/api/export?period=week&ref_date=2026-11-11&ticket=${ticket.ticket}`);
   assertEquals(csv.status, 200);
-  assert((await csv.text()).includes("GigTax export"));
+  assert((await csv.text()).includes("Drivers Gig Tax export"));
   const again = await call(d, `/api/export?period=week&ref_date=2026-11-11&ticket=${ticket.ticket}`);
   assertEquals(again.status, 401);
 });

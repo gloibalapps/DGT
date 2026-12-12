@@ -203,7 +203,7 @@ export default function VehicleSetup() {
           <AppText variant="label" color={colors.dim} style={{ marginBottom: 8, marginLeft: 4 }}>ODOMETER PROTECTION</AppText>
           <Card style={{ marginBottom: 16 }}>
             <AppText variant="caption" color={colors.dim} style={{ marginBottom: 12 }}>
-              Enter your odometer at the start and end of the tax year. GigTax reconciles this against your GPS records for this car.
+              Enter your odometer at the start and end of the tax year. Drivers Gig Tax reconciles this against your GPS records for this car.
             </AppText>
             <Field label="Opening odometer (tax-year start)">
               <Input testID="veh-open-odo" value={openOdo} onChangeText={setOpenOdo} keyboardType="decimal-pad" placeholder="72481" />
@@ -224,7 +224,7 @@ export default function VehicleSetup() {
             <AppText variant="caption" color={colors.dim} style={{ marginBottom: 12, lineHeight: 16 }}>
               GPS usually reads a little under your odometer. If a tracked drive doesn’t match your dash, nudge this so future drives line up. 100% = no change.
             </AppText>
-            <Field label="Calibration %" hint="Example: GigTax tracked 32.4 km but your odometer showed 33 → set 102%. (33 ÷ 32.4 × 100)">
+            <Field label="Calibration %" hint="Example: Drivers Gig Tax tracked 32.4 km but your odometer showed 33 → set 102%. (33 ÷ 32.4 × 100)">
               <Input testID="veh-gps-cal" value={gpsCal} onChangeText={setGpsCal} keyboardType="decimal-pad" placeholder="100" maxLength={5} />
             </Field>
           </Card>

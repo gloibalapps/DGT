@@ -233,7 +233,7 @@ export default function Entry() {
                 <Field label="Time (minutes, optional)" hint="Powers your $/hour on Home">
                   <Input testID="entry-minutes" value={minutes} onChangeText={setMinutes} keyboardType="decimal-pad" placeholder="45" />
                 </Field>
-                <Field label="What was this trip for?" hint="GigTax records the journey first, then you classify it.">
+                <Field label="What was this trip for?" hint="Drivers Gig Tax records the journey first, then you classify it.">
                   <View style={{ flexDirection: "row", gap: 8 }}>
                     {TRIP_TYPES.map((tt) => {
                       const active = tripType === tt.key;
