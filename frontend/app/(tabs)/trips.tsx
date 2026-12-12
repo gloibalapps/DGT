@@ -40,6 +40,7 @@ export default function Mileage() {
   const [gpsPhase, setGpsPhase] = useState<GpsPhase>("waiting");
   const [gpsAcc, setGpsAcc] = useState<number | null>(null);
   const [lastFixAt, setLastFixAt] = useState<number | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [dist, setDist] = useState(0);
   const [pendingTag, setPendingTag] = useState<number | null>(null);
   const [pendingRawKm, setPendingRawKm] = useState<number | null>(null);
@@ -290,6 +291,8 @@ export default function Mileage() {
   const today = tm.today;
   const unit = tm.distance_unit || "km";
   const odo = tm.odometer;
+  const lostSec = gpsPhase === "fix" && lastFixAt ? Math.floor((Date.now() - lastFixAt) / 1000) : 0;
+  const incomplete = tracking && (gpsPhase !== "fix" || lostSec >= 90);
 
   return (
     <Screen
@@ -300,20 +303,23 @@ export default function Mileage() {
     >
       {/* ---- Vehicle ---- */}
       {activeVehicles.length > 1 ? (
-        <>
-          <Select testID="vehicle-select" title="Vehicle" value={activeVehicleId || ""}
-            onChange={(id) => setActiveVehicle(id)} style={{ marginBottom: 8 }}
+        <View style={{ marginBottom: 16 }}>
+          <AppText variant="caption" color={colors.dim} style={{ marginBottom: 4 }}>Current vehicle</AppText>
+          <Select testID="vehicle-select" title="Change vehicle" value={activeVehicleId || ""}
+            onChange={(id) => setActiveVehicle(id)}
             options={activeVehicles.map((v) => ({ key: v.id as string, label: v.registration || v.make_model || "Vehicle" }))} />
-          <Pressable testID="vehicle-multi-note" onPress={() => router.push("/(tabs)/settings" as any)} style={{ marginBottom: 16 }}>
-            <AppText variant="caption" color={colors.dim}>
-              You have {activeVehicles.length} active vehicles. Pick the one you’re driving. Sold or returned a car? Mark it as disposed in Profile → Vehicles and it will drop off this list.
-            </AppText>
-          </Pressable>
-        </>
+        </View>
       ) : activeVehicles.length === 1 ? (
-        <View testID="vehicle-single" style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginBottom: 16, gap: 8 }}>
-          <Ionicons name="car-outline" size={18} color={colors.accent} />
-          <AppText variant="bodySemi">{activeVehicles[0].registration || activeVehicles[0].make_model || "Vehicle"}</AppText>
+        <View testID="vehicle-single" style={{ flexDirection: "row", alignItems: "center", marginBottom: 16, padding: 12, borderRadius: 14,
+          borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, gap: 10 }}>
+          <Ionicons name="car-outline" size={20} color={colors.accent} />
+          <View style={{ flex: 1 }}>
+            <AppText variant="caption" color={colors.dim}>Current vehicle</AppText>
+            <AppText variant="bodySemi" numberOfLines={1}>{activeVehicles[0].registration || activeVehicles[0].make_model || "Vehicle"}</AppText>
+          </View>
+          <Pressable testID="vehicle-change" hitSlop={10} onPress={() => router.push("/(tabs)/settings" as any)}>
+            <AppText variant="bodySemi" color={colors.accent}>Change</AppText>
+          </Pressable>
         </View>
       ) : null}
 
@@ -345,41 +351,44 @@ export default function Mileage() {
             <PulsingDot color={colors.profit} />
             <AppText testID="gps-status-title" variant="label" color={colors.figure}>{gpsPhase === "denied" ? "Location permission needed" : gpsPhase === "fix" ? "GPS tracking active" : "Waiting for GPS signal"}</AppText>
           </View>
-          <View style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", height: 130 }}>
+          <View style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", height: 104 }}>
             <BreathingRings color={colors.profit} />
-          <AppText variant="caption" color={colors.figure} style={{ marginBottom: 2 }}>This trip</AppText>
+          <AppText variant="caption" color={colors.figure} style={{ marginBottom: 2 }}>This drive</AppText>
           <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-            <AppText style={{ fontFamily: FONT.dash, fontSize: 64, lineHeight: 68, color: colors.figure, fontVariant: ["tabular-nums"] }}>
+            <AppText style={{ fontFamily: FONT.dash, fontSize: 56, lineHeight: 60, color: colors.figure, fontVariant: ["tabular-nums"] }}>
               {dist > 0 ? (dist * cal).toFixed(1) : gpsPhase === "fix" ? "0.0" : "–"}
             </AppText>
             <AppText variant="bodySemi" color={colors.figure} style={{ marginLeft: 6 }}>{unit}</AppText>
           </View>
           </View>
-          <AppText variant="caption" color={colors.text} style={{ fontVariant: ["tabular-nums"], textAlign: "center" }}>
-            {gpsPhase === "denied" ? "Location permission denied · " : gpsPhase === "fix"
-              ? `GPS ± ${Math.round(gpsAcc ?? 0)} m · `
-              : "No signal yet · "}
-            Started {startedAtStr()} · {fmtElapsed(elapsedSec)}
-            {activeVehicle ? ` · ${activeVehicle.registration || activeVehicle.make_model || "Vehicle"}` : ""}
+          {incomplete ? (
+            <AppText testID="gps-incomplete" variant="caption" color={colors.warm} style={{ textAlign: "center", marginTop: 2 }}>
+              {dist > 0 ? "Distance may be incomplete — GPS signal was lost." : "Distance isn't being counted until GPS finds a signal."}
+            </AppText>
+          ) : null}
+          <AppText variant="caption" color={colors.figure} style={{ fontVariant: ["tabular-nums"], textAlign: "center", marginTop: 4 }}>
+            {gpsPhase === "denied" ? "Location permission denied" : gpsPhase === "fix" ? `GPS ± ${Math.round(gpsAcc ?? 0)} m` : "No signal yet"}
           </AppText>
-          {(() => {
-            const lostSec = gpsPhase === "fix" && lastFixAt ? Math.floor((Date.now() - lastFixAt) / 1000) : 0;
-            const noFix = gpsPhase !== "fix" && elapsedSec >= 60;
-            if (!noFix && lostSec < 90) return null;
-            const msg = gpsPhase === "denied"
-              ? "Location is blocked for GigTax. Open settings and allow Location (Precise, Allow all the time)."
-              : noFix
-                ? `Still no signal. Check Location is on and set to Precise, and that you're not indoors or in a garage.${elapsedSec >= 180 ? " If it stays stuck, End drive and start again." : ""}`
-                : `Signal lost — last update ${Math.max(1, Math.round(lostSec / 60))} min ago. Check Location is still on.`;
-            return (
-              <View testID="gps-trouble" style={{ alignSelf: "stretch", marginTop: 10, padding: 12, borderRadius: 12, backgroundColor: colors.warm + "26", borderWidth: 1, borderColor: colors.warm + "66" }}>
-                <AppText variant="caption" color={colors.figure} style={{ lineHeight: 17 }}>{msg}</AppText>
-                <Pressable testID="gps-open-settings" hitSlop={8} onPress={() => void Linking.openSettings()} style={{ marginTop: 6 }}>
-                  <AppText variant="bodySemi" color={colors.warm}>Open location settings</AppText>
-                </Pressable>
-              </View>
-            );
-          })()}
+          <AppText variant="caption" color={colors.dim} style={{ fontVariant: ["tabular-nums"], textAlign: "center", fontSize: 12 }}>
+            Started {startedAtStr()} · {fmtElapsed(elapsedSec)} elapsed
+          </AppText>
+          {(incomplete && elapsedSec >= 20) || gpsPhase === "denied" ? (
+            <Pressable testID="gps-help-link" hitSlop={8} onPress={() => setHelpOpen((o) => !o)} style={{ marginTop: 8 }}>
+              <AppText variant="bodySemi" color={colors.warm}>Having trouble getting a signal?</AppText>
+            </Pressable>
+          ) : null}
+          {(helpOpen || (incomplete && elapsedSec >= 90) || gpsPhase === "denied") && (incomplete || gpsPhase === "denied") ? (
+            <View testID="gps-trouble" style={{ alignSelf: "stretch", marginTop: 8, padding: 12, borderRadius: 12, backgroundColor: colors.warm + "26", borderWidth: 1, borderColor: colors.warm + "66" }}>
+              <AppText variant="caption" color={colors.figure} style={{ lineHeight: 17 }}>
+                {gpsPhase === "denied"
+                  ? "Location is blocked for GigTax. Open settings and allow Location (Precise, Allow all the time)."
+                  : `Check Location is on and set to Precise, and that you're not indoors or in a garage.${elapsedSec >= 180 ? " If it stays stuck, End drive and start again." : ""}`}
+              </AppText>
+              <Pressable testID="gps-open-settings" hitSlop={8} onPress={() => void Linking.openSettings()} style={{ marginTop: 6 }}>
+                <AppText variant="bodySemi" color={colors.warm}>Open location settings</AppText>
+              </Pressable>
+            </View>
+          ) : null}
           <SecondaryButton testID="gps-stop" label="End drive" tone="danger" onPress={stopShift} style={{ marginTop: 8, alignSelf: "stretch" }} />
         </Card>
       ) : (
@@ -436,11 +445,11 @@ export default function Mileage() {
             <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
               <StatTile label="Business" value={biz.toFixed(1)} unit={unit} size={26} tone={colors.accent} icon="briefcase-outline" />
               <StatTile label="Private" value={priv.toFixed(1)} unit={unit} size={26} tone={colors.dim} icon="person-outline" />
-              <StatTile label="Use" value={`${pct}%`} unit="business" size={26} tone={colors.accent} icon="pie-chart-outline" />
+              <StatTile label="Business use" value={`${pct}%`} unit="of driving" size={26} tone={colors.accent} icon="pie-chart-outline" />
             </View>
             {tracking ? (
               <AppText variant="caption" color={colors.dim} style={{ textAlign: "center", marginBottom: 16, marginTop: -6 }}>
-                {`${statPeriod === "today" ? "Today" : statPeriod === "week" ? "This week" : "This month"} · includes your live trip as Business until you tag it`}
+                {`${statPeriod === "today" ? "Today" : statPeriod === "week" ? "This week" : "This month"} · includes your current drive as Business until you tag it`}
               </AppText>
             ) : null}
             {!tracking && profile?.country === "AU" && unit === "km" ? (
@@ -486,7 +495,7 @@ function BreathingRings({ color }: { color: string }) {
   }, [t]);
   return (
     <View pointerEvents="none" style={{ position: "absolute", alignItems: "center", justifyContent: "center" }}>
-      {[110, 170, 230].map((size, i) => (
+      {[84, 130, 176].map((size, i) => (
         <Animated.View key={size} style={{
           position: "absolute", width: size, height: size, borderRadius: size / 2,
           borderWidth: 1, borderColor: color,
