@@ -147,7 +147,7 @@ export default function Manual() {
       lines: [
         "On the Drive tab, tap Start live GPS drive to record a drive and End drive when you finish, or add a trip by hand. Tracking is manual start and stop. Then tag each trip Business or Private.",
         "Only your active vehicles show on Drive, in a Current vehicle row at the top. With one car, tap Change to manage vehicles in Profile; with several you pick by registration.",
-        "While not tracking, Today / Week / Month tiles show Business, Private and Business use % (same size, unit underneath). While a drive is running, the card shows This drive, the start time and elapsed time; if GPS has no signal it says the distance is incomplete and offers a Having trouble getting a signal? help link, plus (Australia) an estimate of the tax deduction earned at 91c per km.",
+        "While not tracking, Today / Week / Month tiles show Business, Private and Use % (same size, unit underneath). While a drive is running, the card shows This drive, the start time and elapsed time; if GPS has no signal it says the distance is incomplete and offers a Having trouble getting a signal? help link, plus (Australia) an estimate of the tax deduction earned at 91c per km.",
         "Your business-use % is calculated from your tagged trips — a real logbook, not a guess.",
         "Tap the History header to expand your recorded trips; the Day odometer check (a closed row — tap to open) flags GPS-vs-odometer gaps.",
         "Your full logbook summary and the \u201Cwhich method is better\u201D comparison appear in the Reports tab.",
