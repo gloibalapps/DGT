@@ -72,6 +72,7 @@ export default function Money_() {
   const [refreshing, setRefreshing] = useState(false);
   const [period, setPeriod] = useState<Period>("week");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [setAsideOpen, setSetAsideOpen] = useState(false);
 
   const [showGuide, setShowGuide] = useState(false);
   useEffect(() => {
@@ -171,6 +172,76 @@ export default function Money_() {
       <Select testID="money-period" title="Period" value={period} onChange={(k) => setPeriod(k as Period)}
         options={PERIODS} style={{ marginBottom: 16 }} />
 
+      {/* Hero — real earnings */}
+      <HeroCard testID="money-hero" label={`Your real earnings · ${periodLabel}`} value={mn.take_home} symbol={symbol}
+        valueColor={mn.take_home < 0 ? colors.loss : colors.profit}
+        tone={mn.take_home < 0 ? colors.loss : colors.profit}>
+        <AppText variant="caption" color={colors.figure}>
+          {kept != null && mn.take_home > 0 ? `Keep rate ${kept}% · ` : ""}after work expenses & estimated tax
+        </AppText>
+      </HeroCard>
+
+      <View style={{ borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, marginBottom: 16, paddingHorizontal: 14 }}>
+        {([
+          ["money-gross", "Earnings", fmtMoney(mn.gross, symbol), colors.profit, "trending-up"],
+          ["money-expenses", "Expenses", fmtMoney(-mn.expenses, symbol), colors.loss, "trending-down"],
+          ["money-tax", mn.gst_to_remit > 0 ? "Estimated tax & GST" : "Estimated tax", fmtMoney(-mn.estimated_tax, symbol), colors.tax, "receipt-outline"],
+        ] as const).map(([id, label, val, tone, icon], i) => (
+          <View key={id} testID={id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12,
+            borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+            <View style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: tint(tone, 0.18) }}>
+              <Ionicons name={icon as any} size={16} color={tone} />
+            </View>
+            <AppText variant="bodySemi" color={colors.figure} style={{ flex: 1 }}>{label}</AppText>
+            <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+              style={{ fontFamily: FONT.dash, fontSize: 22, lineHeight: 28, color: colors.figure, fontVariant: ["tabular-nums"], letterSpacing: -0.3, maxWidth: "60%" }}>{val}</AppText>
+          </View>
+        ))}
+      </View>
+
+      {mn.estimated_tax > 0 ? (
+        <Pressable testID="money-set-aside" onPress={() => setSetAsideOpen((o) => !o)} style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16, padding: 14, borderRadius: 16,
+          backgroundColor: solid(colors.tax, colors.mode === "dark" ? 0.14 : 0.10, colors.surface), borderWidth: 1, borderColor: tint(colors.tax, 0.45) }}>
+          <View style={{ width: 36, height: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: tint(colors.tax, 0.2) }}>
+            <Ionicons name="wallet-outline" size={18} color={colors.tax} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodySemi">{mn.gst_to_remit > 0 ? `Estimated to put aside: ${fmtMoney(mn.estimated_tax, symbol)} (tax & BAS)` : `Estimated to put aside: ${fmtMoney(mn.estimated_tax, symbol)} for tax`}</AppText>
+            {mn.gst_to_remit > 0 ? <AppText variant="caption" color={colors.figure}>{`${fmtMoney(mn.income_tax, symbol)} income tax + ${fmtMoney(mn.gst_to_remit, symbol)} GST for your BAS`}</AppText> : null}
+            <AppText variant="caption" color={colors.figure}>
+              {`${SET_ASIDE_WORD[period] || "This period"}${mn.gross > 0 ? ` · ${(mn.estimated_tax / mn.gross * 100).toFixed(1)}% of earnings` : ""} · move it to a savings account`}
+            </AppText>
+          </View>
+          <Ionicons name={setAsideOpen ? "chevron-up" : "chevron-down"} size={18} color={colors.dim} />
+        </Pressable>
+      ) : null}
+      {mn.estimated_tax > 0 && setAsideOpen ? (
+        <View testID="set-aside-explain" style={{ marginTop: -6, marginBottom: 16, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+          <AppText variant="caption" color={colors.dim} style={{ lineHeight: 18 }}>
+            {`This is an estimate, not a bill. It's your estimated income tax${mn.gst_to_remit > 0 ? " plus the GST you'd owe on your BAS" : ""} for ${(SET_ASIDE_WORD[period] || "this period").toLowerCase()}, worked out from your profit (earnings minus expenses) at your year-to-date tax rate. The percentage shown is that amount ÷ your earnings (before expenses), rounded to one decimal, so it is lower than your tax rate. Keep it in a savings account until tax time.`}
+          </AppText>
+          <Pressable testID="set-aside-detail" hitSlop={8} onPress={() => router.push({ pathname: "/money-detail" as any, params: { section: "tax", period } })} style={{ marginTop: 8 }}>
+            <AppText variant="bodySemi" color={colors.accent}>See your full tax position</AppText>
+          </Pressable>
+        </View>
+      ) : null}
+
+      <PrimaryButton testID="expense-scan" tone="soft" label="Scan receipt" icon="camera-outline" style={{ marginBottom: 12 }}
+        onPress={() => router.push("/scan-receipt" as any)} />
+      <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
+        <PrimaryButton testID="ledger-add-income" tone="income" label="Add income" icon="add" style={{ flex: 1 }}
+          onPress={() => router.push({ pathname: "/entry" as any, params: { type: "income" } })} />
+        <PrimaryButton testID="expense-add" tone="expense" label="Add expense" icon="remove" style={{ flex: 1 }}
+          onPress={() => router.push({ pathname: "/entry" as any, params: { type: "expense" } })} />
+      </View>
+
+      {ueOn ? (
+        <ListCard>
+          <ListRow testID="money-ue-jobs" icon="fast-food-outline" label="Delivery jobs"
+            sub={`Log each delivery job · feeds your ${PAY_FEATURE}`} onPress={() => router.push("/ue-jobs" as any)} />
+        </ListCard>
+      ) : null}
+
       {showGuide && (
         <ListCard>
           <ListRow testID="home-guide-banner" icon="book-outline" label="New here? Read the quick guide"
@@ -207,66 +278,6 @@ export default function Money_() {
             sub="Add your registration details so your tax estimates are accurate." onPress={() => router.push("/tax-setup" as any)} />
         </ListCard>
       )}
-
-      {/* Hero — real earnings */}
-      <HeroCard testID="money-hero" label={`Your real earnings · ${periodLabel}`} value={mn.take_home} symbol={symbol}
-        valueColor={mn.take_home < 0 ? colors.loss : colors.profit}
-        tone={mn.take_home < 0 ? colors.loss : colors.profit}>
-        <AppText variant="caption" color={colors.figure}>
-          {kept != null && mn.take_home > 0 ? `Keep rate ${kept}% · ` : ""}after work expenses & estimated tax
-        </AppText>
-      </HeroCard>
-
-      <View style={{ borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, marginBottom: 16, paddingHorizontal: 14 }}>
-        {([
-          ["money-gross", "Earnings", fmtMoney(mn.gross, symbol), colors.profit, "trending-up"],
-          ["money-expenses", "Expenses", fmtMoney(-mn.expenses, symbol), colors.loss, "trending-down"],
-          ["money-tax", mn.gst_to_remit > 0 ? "Est. tax & GST" : "Est. tax", fmtMoney(-mn.estimated_tax, symbol), colors.tax, "receipt-outline"],
-        ] as const).map(([id, label, val, tone, icon], i) => (
-          <View key={id} testID={id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12,
-            borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
-            <View style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: tint(tone, 0.18) }}>
-              <Ionicons name={icon as any} size={16} color={tone} />
-            </View>
-            <AppText variant="bodySemi" color={colors.figure} style={{ flex: 1 }}>{label}</AppText>
-            <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
-              style={{ fontFamily: FONT.dash, fontSize: 22, lineHeight: 28, color: colors.figure, fontVariant: ["tabular-nums"], letterSpacing: -0.3, maxWidth: "60%" }}>{val}</AppText>
-          </View>
-        ))}
-      </View>
-
-      {mn.estimated_tax > 0 ? (
-        <Pressable testID="money-set-aside" onPress={() => router.push({ pathname: "/money-detail" as any, params: { section: "tax", period } })} style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16, padding: 14, borderRadius: 16,
-          backgroundColor: solid(colors.tax, colors.mode === "dark" ? 0.14 : 0.10, colors.surface), borderWidth: 1, borderColor: tint(colors.tax, 0.45) }}>
-          <View style={{ width: 36, height: 36, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: tint(colors.tax, 0.2) }}>
-            <Ionicons name="wallet-outline" size={18} color={colors.tax} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <AppText variant="bodySemi">{mn.gst_to_remit > 0 ? `Put aside ${fmtMoney(mn.estimated_tax, symbol)} for tax & BAS` : `Put aside ${fmtMoney(mn.estimated_tax, symbol)} for tax`}</AppText>
-            {mn.gst_to_remit > 0 ? <AppText variant="caption" color={colors.figure}>{`${fmtMoney(mn.income_tax, symbol)} income tax + ${fmtMoney(mn.gst_to_remit, symbol)} GST for your BAS`}</AppText> : null}
-            <AppText variant="caption" color={colors.figure}>
-              {`${SET_ASIDE_WORD[period] || "This period"}${mn.gross > 0 ? ` · ${Math.round(mn.estimated_tax / mn.gross * 100)}% of earnings` : ""} · move it to a savings account`}
-            </AppText>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.dim} />
-        </Pressable>
-      ) : null}
-
-      {ueOn ? (
-        <ListCard>
-          <ListRow testID="money-ue-jobs" icon="fast-food-outline" label="Delivery jobs"
-            sub={`Log each delivery job · feeds your ${PAY_FEATURE}`} onPress={() => router.push("/ue-jobs" as any)} />
-        </ListCard>
-      ) : null}
-
-      <PrimaryButton testID="expense-scan" tone="soft" label="Scan receipt" icon="camera-outline" style={{ marginBottom: 12 }}
-        onPress={() => router.push("/scan-receipt" as any)} />
-      <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
-        <PrimaryButton testID="ledger-add-income" tone="income" label="Add income" icon="add" style={{ flex: 1 }}
-          onPress={() => router.push({ pathname: "/entry" as any, params: { type: "income" } })} />
-        <PrimaryButton testID="expense-add" tone="expense" label="Add expense" icon="remove" style={{ flex: 1 }}
-          onPress={() => router.push({ pathname: "/entry" as any, params: { type: "expense" } })} />
-      </View>
 
       {/* History */}
       <ListCard label="History">
