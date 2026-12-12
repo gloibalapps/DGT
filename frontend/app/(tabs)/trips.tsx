@@ -278,7 +278,7 @@ export default function Mileage() {
   // Load failed (e.g. transient network/auth) — show a retry instead of crashing.
   if (!tm || !tm.today) {
     return (
-      <Screen header={<ScreenHeader title="" />}>
+      <Screen header={<ScreenHeader title="Drive" />}>
         <EmptyState icon="cloud-offline-outline" title="Couldn't load mileage"
           subtitle="Check your connection and try again." />
         <PrimaryButton testID="mileage-retry" label="Retry" icon="refresh"
@@ -293,7 +293,7 @@ export default function Mileage() {
 
   return (
     <Screen
-      header={<ScreenHeader title="" />}
+      header={<ScreenHeader title="Drive" />}
       scroll headerScrolls
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent}
         onRefresh={() => { setRefreshing(true); load(); }} />}
