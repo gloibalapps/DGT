@@ -318,14 +318,14 @@ export function ListCard({ label, children, style, testID, collapsible, defaultO
   };
   if (collapsible) {
     return (
-      <View testID={testID} style={[{ marginBottom: 12 }, style]}>
+      <View testID={testID} style={[{ marginBottom: 8 }, style]}>
         <Card style={{ paddingVertical: 0 }}>
           <Pressable testID={testID ? `${testID}-header` : undefined} onPress={toggleOpen}
             accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={label}
-            style={({ pressed }) => ({ minHeight: 56, flexDirection: "row", alignItems: "center", opacity: pressed ? 0.6 : 1 })}>
-            <AppText variant="bodySemi" style={{ flex: 1 }}>{label}</AppText>
+            style={({ pressed }) => ({ minHeight: 48, paddingVertical: 6, flexDirection: "row", alignItems: "center", opacity: pressed ? 0.6 : 1 })}>
+            <AppText variant="bodySemi" style={{ flex: 1, flexShrink: 1, paddingRight: 8 }}>{label}</AppText>
             {!open && summary ? (
-              <AppText variant="caption" color={summaryColor || colors.dim} numberOfLines={1} style={{ maxWidth: "55%", marginRight: 8 }}>{summary}</AppText>
+              <AppText variant="caption" color={summaryColor || colors.dim} numberOfLines={2} style={{ maxWidth: "42%", flexShrink: 0, textAlign: "right", marginRight: 8 }}>{summary}</AppText>
             ) : null}
             {hideChevron ? null : <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={colors.dim} />}
           </Pressable>
