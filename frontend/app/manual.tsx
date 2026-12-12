@@ -65,7 +65,7 @@ export default function Manual() {
         title: "Reports & your tax figures (AU)",
         lines: [
           "Pick a period at the top — Week, Month, BAS Quarter or Financial Year (1 Jul\u201330 Jun).",
-          "Net profit = total income minus your vehicle deduction and other work expenses.",
+          "Estimated net profit (or net loss when negative) = total income minus your vehicle deduction and other work expenses. Tap How is this calculated? under the figure for the details.",
           "\u201CWhich method is better?\u201D shows your logbook deduction vs cents-per-km so you claim the bigger one.",
           "Your ATO Logbook lives here too — tap it to review the trips behind your business-use %.",
           "If you're GST-registered, the BAS/GST card gives you G1, 1A, 1B and Net GST to copy onto your BAS.",

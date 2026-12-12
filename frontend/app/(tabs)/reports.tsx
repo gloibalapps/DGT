@@ -35,6 +35,7 @@ export default function Reports() {
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
   const [provider, setProvider] = useState("all");
+  const [calcOpen, setCalcOpen] = useState(false);
   const [tab, setTab] = useState("overview");
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -110,24 +111,49 @@ export default function Reports() {
           <View style={{ flex: 1 }}><DateField testID="range-custom-end" value={customEnd} onChange={setCustomEnd} maxToday /></View>
         </View>
       ) : null}
+      <AppText testID="report-range" variant="caption" color={colors.dim} style={{ paddingHorizontal: 20, marginBottom: 4 }}>
+        {data ? `${isoToAU(data.start)} – ${isoToAU(data.end)}` : " "}
+      </AppText>
       </>) : null}
 
       {loading || !data ? <Spinner /> : (
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: 32 }} showsVerticalScrollIndicator={false}>
-          {tab === "drive" ? <DriveHistory /> : (
-            <AppText testID="report-range" variant="caption" color={colors.dim} style={{ marginBottom: 16 }}>
-              {isoToAU(data.start)} – {isoToAU(data.end)}
-            </AppText>
-          )}
+          {tab === "drive" ? <DriveHistory /> : null}
 
           {tab === "overview" ? (
             <>
-              <HeroCard testID="hero-net-profit" label="Net profit (est.)" value={data.tax.taxable_profit} symbol={sym}
-                valueColor={signColor(data.tax.taxable_profit)} tone={signColor(data.tax.taxable_profit)}>
-                <AppText variant="caption" color={colors.figure} style={{ fontVariant: ["tabular-nums"] }}>
-                  Income {money(data.tax.gross_income)} · Deductions {money(data.tax.total_deductions)}
-                </AppText>
-              </HeroCard>
+              {(() => {
+                const np = data.tax.taxable_profit;
+                const loss = np < 0;
+                const bd = data.tax.deduction_breakdown || {};
+                const Row = ({ label, value }: { label: string; value: string }) => (
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignSelf: "stretch", paddingVertical: 3 }}>
+                    <AppText variant="body" color={colors.figure}>{label}</AppText>
+                    <AppText variant="bodySemi" color={colors.figure} style={{ fontVariant: ["tabular-nums"] }}>{value}</AppText>
+                  </View>
+                );
+                return (
+                  <>
+                    <HeroCard testID="hero-net-profit" label={loss ? "Estimated net loss" : "Estimated net profit"} value={np} symbol={sym}
+                      valueColor={signColor(np)} tone={signColor(np)}>
+                      <View style={{ alignSelf: "stretch", marginTop: 4 }}>
+                        <Row label="Income" value={money(data.tax.gross_income)} />
+                        <Row label="Deductions" value={`– ${money(data.tax.total_deductions)}`} />
+                      </View>
+                      <Pressable testID="report-how" hitSlop={8} onPress={() => setCalcOpen((o) => !o)} style={{ marginTop: 6 }}>
+                        <AppText variant="bodySemi" color={colors.accent}>{calcOpen ? "Hide how this is calculated" : "How is this calculated?"}</AppText>
+                      </Pressable>
+                    </HeroCard>
+                    {calcOpen ? (
+                      <View testID="report-how-text" style={{ marginBottom: 16, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+                        <AppText variant="caption" color={colors.dim} style={{ lineHeight: 18 }}>
+                          {`Net ${loss ? "loss" : "profit"} = income minus deductions, using only the entries in the app for ${isoToAU(data.start)} – ${isoToAU(data.end)}${provider !== "all" ? ` (${provider} only)` : ""}.\n\nIncome is everything you logged as earnings. Deductions are your work expenses: tolls, phone and other costs claimed in full, plus vehicle costs (fuel, running costs and any rental, lease or loan payment) counted at your business-use share of ${data.tax.business_use_pct}%.\n\n${loss ? "It's a loss because your deductions are higher than your income for this period. " : ""}This is an estimate only: it is before income tax, it doesn't include anything you haven't entered, and it isn't a lodged return or BAS.`}
+                        </AppText>
+                      </View>
+                    ) : null}
+                  </>
+                );
+              })()}
               <ListCard>
                 <ListRow testID="reports-ask" icon="chatbubble-ellipses-outline" iconColor={colors.tax} label="Ask a tax question"
                   sub="Plain answers about claims, GST and your figures" onPress={() => router.push("/ask" as any)} />
