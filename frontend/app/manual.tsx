@@ -51,27 +51,27 @@ export default function Manual() {
         icon: "document-text",
         title: "Reports & your tax figures (US)",
         lines: [
-          "Pick a period at the top — Week, Month, Quarter or Year (calendar quarters for 1040-ES).",
+          "Pick a report type, Period (today, this or last week, month or quarter, year to date, last year, or a custom range) and Provider at the top. The date range is shown right under them.",
           "Schedule C card estimates your gross receipts, car & truck expense, other expenses and net profit (Line 31).",
           "\u201CWhich method is better?\u201D compares the IRS standard mileage rate against your actual car costs and recommends the larger deduction.",
           "Your IRS Mileage Log lives here too — tap it to review the trips behind your business-use %.",
           "\u201CSet aside for taxes\u201D estimates self-employment tax (~15.3%) plus estimated federal and state income tax to save.",
-          "Tap Accountant pack (PDF) under Net profit to send every line to your accountant; Reports \u203A Driving \u203A Motor vehicle report exports your mileage log.",
-          "Accountant pack: tap \u201CAccountant pack (PDF)\u201D under Net profit on Reports \u203A Overview, pick a tax year or quarter, and send one PDF with your Schedule C summary, estimated tax, mileage log and every entry.",
+          "Tap Accountant pack (PDF) under the Estimated net profit card to send every line to your accountant; Reports \u203A Driving \u203A Motor vehicle report exports your mileage log.",
+          "Accountant pack: tap \u201CAccountant pack (PDF)\u201D under the Estimated net profit card on Reports \u203A Overview, pick a tax year or quarter, and send one PDF with your Schedule C summary, estimated tax, mileage log and every entry.",
         ],
       }
     : {
         icon: "document-text",
         title: "Reports & your tax figures (AU)",
         lines: [
-          "Pick a period at the top — Week, Month, BAS Quarter or Financial Year (1 Jul\u201330 Jun).",
+          "Pick a report type, Period (today, this or last week, month or BAS quarter, financial year to date, last financial year, or a custom range) and Provider at the top. The date range is shown right under them.",
           "Estimated net profit (or net loss when negative) = total income minus your vehicle deduction and other work expenses. Tap How is this calculated? under the figure for the details.",
           "\u201CWhich method is better?\u201D shows your logbook deduction vs cents-per-km so you claim the bigger one.",
           "Your ATO Logbook lives here too — tap it to review the trips behind your business-use %.",
           "If you're GST-registered, the BAS/GST card gives you G1, 1A, 1B and Net GST to copy onto your BAS.",
           "\u201CSet aside for taxes\u201D estimates income tax (incl. Medicare levy) plus any GST to remit.",
-          "Tap Accountant pack (PDF) under Net profit to send every line to your tax agent; Reports \u203A Driving \u203A Motor vehicle report exports your mileage log.",
-          "Accountant pack: tap \u201CAccountant pack (PDF)\u201D under Net profit on Reports \u203A Overview, pick this or last financial year or BAS quarter, and send one PDF with your summary, BAS, estimated tax, logbook and every entry.",
+          "Tap Accountant pack (PDF) under the Estimated net profit card to send every line to your tax agent; Reports \u203A Driving \u203A Motor vehicle report exports your mileage log.",
+          "Accountant pack: tap \u201CAccountant pack (PDF)\u201D under the Estimated net profit card on Reports \u203A Overview, pick this or last financial year or BAS quarter, and send one PDF with your summary, BAS, estimated tax, logbook and every entry.",
         ],
       };
 
@@ -83,7 +83,7 @@ export default function Manual() {
         "GigTax turns your driving into the income, mileage and tax figures you actually need to lodge.",
         "Built for taxi, rideshare and courier drivers (Uber, DoorDash, Uber Eats, Menulog, Amazon Flex, or your own taxi or courier company).",
         "Everything you log is saved securely so your income, mileage and tax figures are always up to date.",
-        "The bottom tabs are your main areas: Drive, Log, Reports and Profile. The app opens on Drive. Ask a tax question, the Accountant pack and Minimum guarantee sit under the Net profit card on Reports \u203A Overview.",
+        "The bottom tabs are your main areas: Drive, Log, Reports and Profile. The app opens on Drive. Ask a tax question, the Accountant pack and Minimum guarantee sit under the Estimated net profit card on Reports \u203A Overview.",
         "Tip: drop-down lists open right under the field you tap, and short pick-lists show as radio buttons.",
       ],
     },
@@ -104,9 +104,9 @@ export default function Manual() {
       title: "The Log tab",
       lines: [
         "The Log tab answers one question: how much of what you earn is really yours?",
-        "Switch the period tabs at the top between Daily, Weekly, Quarterly and Financial Year — every card updates. The same four periods are used on the Reports tab too.",
-        "YOUR REAL EARNINGS (top of the screen): your take-home after expenses and estimated tax, with Earnings, Expenses and Est. tax tiles and your Keep Rate — how many cents you keep from every dollar.",
-        "PUT ASIDE FOR TAX: under the Earnings, Expenses and Estimated tax rows, a purple card gives an estimate of how much to set aside for the period you picked. GST-registered Australian drivers see \u201CPut aside $X for tax & BAS\u201D with a line splitting income tax from the GST to remit on your BAS. Move it to a savings account so there is no bill shock.",
+        "Use the Period drop-down at the top to switch between Daily, Weekly, Quarterly and Financial Year — every card updates. The Reports tab has its own Period drop-down with more choices.",
+        "YOUR REAL EARNINGS (top of the screen): your take-home after expenses and estimated tax, with Earnings, Expenses and Estimated tax shown as three rows and your Keep Rate — how many cents you keep from every dollar.",
+        "PUT ASIDE FOR TAX: under the Earnings, Expenses and Estimated tax rows, a purple card gives an estimate of how much to set aside for the period you picked. The amount is labelled as an estimate (\u201CEstimated to put aside\u201D). GST-registered Australian drivers see it as tax & BAS with a line splitting income tax from the GST to remit on your BAS. Move it to a savings account so there is no bill shock.",
         "TAX POSITION: tap the purple card for a short note on how the estimate is worked out (the percentage is the amount divided by your earnings before expenses), then tap See your full tax position to see whether you're ahead or behind on tax for the year (income tax and GST shown separately), then tap \u201CUpdate tax set aside\u201D to log what you've put away.",
         "Driving insights (Reports \u203A Driving \u203A Driving insights): your best days and times to drive, best and toughest shift, platforms and a weekly recap.",
       ],
@@ -115,7 +115,7 @@ export default function Manual() {
       icon: "add-circle",
       title: "Logging income & expenses",
       lines: [
-        "On the Log tab, tap Add income or Add expense to log an entry.",
+        "On the Log tab, the Scan receipt, Add income and Add expense buttons sit right under the set-aside card. Tap Add income or Add expense to log an entry.",
         "Tag each expense with a category (fuel, tolls, vehicle, phone, other) and the vehicle it belongs to.",
         "Tap Scan receipt (above Add income / Add expense) and GigTax reads the amount and supplier for you.",
         ...(isUS ? [] : ["Delivery jobs (Australian food delivery): log each job under your earnings on the Log tab so GigTax can check the legal minimum pay — see \u201CDelivery jobs & minimum guarantee\u201D below."]),
@@ -146,7 +146,7 @@ export default function Manual() {
       title: "Tracking your mileage",
       lines: [
         "On the Drive tab, tap Start live GPS drive to record a drive and End drive when you finish, or add a trip by hand. Tracking is manual start and stop. Then tag each trip Business or Private.",
-        "Only your active vehicles show on Drive. With one car it is shown as a label; with several you pick by registration.",
+        "Only your active vehicles show on Drive, in a Current vehicle row at the top. With one car, tap Change to manage vehicles in Profile; with several you pick by registration.",
         "While not tracking, Today / Week / Month tiles show Business, Private and Business use % (same size, unit underneath). While a drive is running, the card shows This drive, the start time and elapsed time; if GPS has no signal it says the distance is incomplete and offers a Having trouble getting a signal? help link, plus (Australia) an estimate of the tax deduction earned at 91c per km.",
         "Your business-use % is calculated from your tagged trips — a real logbook, not a guess.",
         "Tap the History header to expand your recorded trips; the Day odometer check (a closed row — tap to open) flags GPS-vs-odometer gaps.",
