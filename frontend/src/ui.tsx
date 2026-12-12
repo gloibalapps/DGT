@@ -136,7 +136,7 @@ export function ScreenHeader({ title, right }:
     <View style={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 6, minHeight: 40,
       flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
       <View style={{ flex: 1 }}>
-        {title ? <AppText variant="title" numberOfLines={1}>{title}</AppText>
+        {title ? <AppText testID="header-title" variant="h2" numberOfLines={1}>{title}</AppText>
           : (() => {
             const h = new Date().getHours();
             const hello = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";

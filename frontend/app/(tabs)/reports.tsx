@@ -88,7 +88,7 @@ export default function Reports() {
 
   return (
     <Screen>
-      <ScreenHeader title="" />
+      <ScreenHeader title="Reports" />
       <View style={{ paddingHorizontal: 20, marginBottom: 8 }}>
         <Select dropdown testID="report-section" title="Reports" value={tab} onChange={(k) => { closeAllListCards(); setTab(k); }}
           options={TABS} />

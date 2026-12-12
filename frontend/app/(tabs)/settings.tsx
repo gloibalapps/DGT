@@ -216,7 +216,7 @@ export default function Settings() {
   const backupStale = staleRaw && !backupBusy;
 
   return (
-    <Screen header={<ScreenHeader title="" />} scroll headerScrolls>
+    <Screen header={<ScreenHeader title="Profile" />} scroll headerScrolls>
       <AppText testID="group-account" variant="h2" style={{ marginTop: 0, marginBottom: 10 }}>Account</AppText>
 
       {/* Account */}
