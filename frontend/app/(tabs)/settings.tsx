@@ -217,6 +217,8 @@ export default function Settings() {
 
   return (
     <Screen header={<ScreenHeader title="" />} scroll headerScrolls>
+      <AppText testID="group-account" variant="h2" style={{ marginTop: 0, marginBottom: 10 }}>Account</AppText>
+
       {/* Account */}
       {user ? (
         <ListCard label="Account" collapsible summary={user.email}>
@@ -259,6 +261,169 @@ export default function Settings() {
             sub="Change plan, restore or cancel" onPress={() => void presentCustomerCenter()} />
         ) : null}
       </ListCard>
+
+      {/* Driver */}
+      <ListCard label="Driver" collapsible summary={name.trim() || "Add your name"}>
+        <View style={{ paddingTop: 12 }}>
+          <Field label="Your name" hint="Shown on your dashboard">
+            <Input testID="set-driver-name" value={name} onChangeText={setName}
+              placeholder="e.g. Alex" returnKeyType="done"
+              onBlur={() => updateProfile({ driver_name: name.trim() || null })}
+              onSubmitEditing={() => updateProfile({ driver_name: name.trim() || null })} />
+          </Field>
+        </View>
+      </ListCard>
+
+      {/* Region & preferences */}
+      <ListCard label="Country" collapsible summary={`${countryFlag(profile.country)} ${COUNTRIES.find((c) => c.code === profile.country)?.name ?? profile.country}`}>
+        <View style={{ paddingVertical: 12 }}>
+          <View style={{ flexDirection: "row", gap: 18, marginBottom: 12 }}>
+            {COUNTRIES.filter((c) => c.active).map((c) => {
+              const on = c.code === profile.country;
+              return (
+                <Pressable key={c.code} testID={`set-country-${c.code}`} accessibilityRole="radio" accessibilityLabel={c.name}
+                  accessibilityState={{ selected: on }}
+                  onPress={() => {
+                    if (c.code === profile.country) return;
+                    updateProfile({ country: c.code as any, region: c.code === "AU" ? (profile.region || "NSW") : (c.code === "US" ? (profile.region || "CA") : null) } as any);
+                    show(`Switched to ${c.name}`, "success");
+                  }}
+                  style={{ alignItems: "center", gap: 6, paddingHorizontal: 6 }}>
+                  <AppText style={{ fontSize: 28, lineHeight: 34 }}>{countryFlag(c.code)}</AppText>
+                  <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: on ? colors.accent : colors.dim,
+                    alignItems: "center", justifyContent: "center" }}>
+                    {on ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent }} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+          {profile.country === "US" ? (
+            <Field label="State" hint={US_NO_INCOME_TAX_STATES.includes(profile.region || "")
+              ? `${profile.region} has no state income tax. Reports estimate federal tax only.`
+              : "Reports currently estimate federal tax only."}>
+              <Select testID="set-usstate" title="State" value={profile.region || "CA"}
+                options={US_STATES.map((s) => ({ key: s, label: s }))} onChange={(r) => updateProfile({ region: r })} />
+            </Field>
+          ) : null}
+          <Field label="Week starts on" hint="Used for your weekly total, goal and insights.">
+            <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 12 }}>
+              {WEEK_DAYS.map((d) => {
+                const on = (profile.week_start ?? 0) === d.key;
+                return (
+                  <Pressable key={d.key} testID={`set-weekstart-${d.key}`} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                    hitSlop={6} onPress={() => updateProfile({ week_start: d.key } as any)}
+                    style={{ width: "50%", flexDirection: "row", alignItems: "center", gap: 10 }}>
+                    <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? colors.accent : colors.dim,
+                      alignItems: "center", justifyContent: "center" }}>
+                      {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} /> : null}
+                    </View>
+                    <AppText variant="body" color={on ? colors.text : colors.dim}>{d.label}</AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Field>
+        </View>
+      </ListCard>
+
+      <AppText testID="group-driving" variant="h2" style={{ marginTop: 12, marginBottom: 10 }}>Driving</AppText>
+
+      {/* Work type */}
+      <ListCard label="Service type" collapsible hideChevron summary={workOptions.find((o) => o.key === profile.work_type)?.label ?? ""}>
+        {WORK_TYPES.map((w, i) => (
+          <ListRow key={w.key} testID={`set-worktype-${w.key}`} icon={w.icon as any} label={workOptions[i].label}
+            right={profile.work_type === w.key ? <Ionicons name="checkmark-circle" size={22} color={colors.accent} /> : undefined}
+            onPress={() => setWorkType(w.key)} />
+        ))}
+      </ListCard>
+
+      {/* Companies you drive for */}
+      <ListCard label="Work platforms" collapsible summary={profile.platforms.length ? `${profile.platforms.length} added` : "None yet"}>
+        <View style={{ paddingVertical: 12 }}>
+          <CompanyPicker selected={profile.platforms} workType={profile.work_type}
+            onChange={(next) => {
+              const before = profile.platforms;
+              const removed = before.filter((p) => !next.includes(p));
+              updateProfile({ platforms: next });
+              if (removed.length) show(`${removed.join(", ")} removed — your records are kept`, "info", {
+                label: "Undo", onPress: () => { updateProfile({ platforms: before }); },
+              });
+            }} />
+        </View>
+      </ListCard>
+
+      {/* Minimum guarantee */}
+      <ListCard label={PAY_FEATURE} collapsible summary={payCheckSupported(profile) ? (ueEnabled(profile) ? "On" : "Off") : "Info"}>
+        {payCheckSupported(profile) ? (
+          <>
+            <ListRow label="Log delivery jobs" sub="Enter each job (Uber Eats, DoorDash, Menulog…) to check your engaged-time earnings against the legal minimum."
+              right={<Toggle testID="ue-toggle" value={ueEnabled(profile)}
+                onChange={() => updateProfile({ ue_guarantee_enabled: !ueEnabled(profile) } as any)} />} />
+            {ueEnabled(profile) ? (
+              <View style={{ paddingVertical: 12 }}>
+                <Field label="Vehicle" hint="Until 31 Dec 2026: car A$32.00, motorbike A$31.50, bicycle or e-bike A$31.30 per engaged hour. Reported 2027 rates are A$0.50 higher and still to be confirmed.">
+                  <Select testID="ue-vehicle" title="Vehicle" value={(profile as any).ue_vehicle_type || "car"}
+                    options={[{ key: "car", label: "Car" }, { key: "motorbike", label: "Motorbike" }, { key: "bicycle", label: "Bicycle" }]}
+                    onChange={(k) => updateProfile({ ue_vehicle_type: k } as any)} />
+                </Field>
+              </View>
+            ) : null}
+          </>
+        ) : (
+          <ListRow label="No automatic check for your area" sub="See the rules that apply where you drive." onPress={() => router.push("/guarantee" as any)} />
+        )}
+      </ListCard>
+
+      {/* Vehicles */}
+      <ListCard label="Vehicles" collapsible summary={`${vehicles.length} vehicle${vehicles.length === 1 ? "" : "s"}`}>
+        {vehicles.map((v) => {
+          const active = v.id === activeVehicleId;
+          const disposed = !!v.disposal_date;
+          return (
+            <ListRow key={v.id} testID={`set-vehicle-${v.id}`} icon="car-outline" iconColor={disposed ? colors.dim : colors.accent}
+              label={v.registration || v.make_model || "Vehicle"}
+              sub={disposed ? `Disposed ${isoToAU(v.disposal_date!)} · history kept`
+                : (v.registration && v.make_model ? v.make_model : "Tap to add rego, model & odometer")}
+              value={disposed ? "Disposed" : active ? "Active" : undefined}
+              valueColor={disposed ? colors.dim : colors.profit}
+              right={!disposed && !active ? (
+                <Pressable testID={`set-vehicle-activate-${v.id}`} onPress={() => v.id && setActiveVehicle(v.id)}
+                  style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}>
+                  <AppText variant="bodySemi" color={colors.accent}>Set active</AppText>
+                </Pressable>
+              ) : undefined}
+              onPress={() => router.push(`/vehicle?id=${v.id}` as any)} />
+          );
+        })}
+        <ListRow testID="set-add-vehicle" icon="add" label="Add vehicle" onPress={() => router.push("/vehicle" as any)} />
+      </ListCard>
+
+      {/* GPS and battery (Android only — nothing else to show elsewhere) */}
+      {Platform.OS === "android" ? (
+        <ListCard label="GPS and battery" collapsible summary="Background tracking">
+          <ListRow testID="battery-optimization" label="Battery & background tracking"
+            sub="Allow GigTax to run without battery limits so tracking isn't stopped." onPress={openBatterySettings} />
+        </ListCard>
+      ) : null}
+
+      <AppText testID="group-tax" variant="h2" style={{ marginTop: 12, marginBottom: 10 }}>Tax {'&'} data</AppText>
+
+      {/* Tax */}
+      <ListCard label="Tax settings" collapsible summary={taxComplete ? "Complete" : "Needs setup"} summaryColor={taxComplete ? colors.profit : colors.warm}>
+        <ListRow label="Business use (this FY)" sub="From your tagged trips — read-only" value={bizPct == null ? "—" : `${bizPct}%`} />
+        <ListRow testID="set-tax-setup" icon={taxComplete ? "checkmark-circle" : "alert-circle-outline"}
+          iconColor={taxComplete ? colors.profit : colors.warm} label="Tax setup"
+          sub={taxComplete ? "Complete — registration, method & details on file" : "Add legal name, registration status and more"}
+          onPress={() => router.push("/tax-setup" as any)} />
+        <ListRow icon={profile.country === "US" ? "git-compare-outline" : "lock-closed-outline"} iconColor={colors.dim}
+          label={profile.country === "US" ? "Standard mileage vs actual" : "Logbook method"}
+          sub={profile.country === "US"
+            ? "Compares the IRS standard mileage rate (72.5¢/mi Jan–Jun 2026, 76¢ from 1 Jul) against actual expenses and uses the larger deduction."
+            : "Cents-per-km is capped at 5,000 business km/year (88c/km FY25-26, 91c from 1 Jul 2026) — full-time drivers exceed it in weeks."} />
+      </ListCard>
+
+      <RemindersCard country={profile.country} gstRegistered={profile.registration_status === "registered"} />
 
       {/* Backups — Google Drive */}
       {backup?.connected ? (
@@ -319,164 +484,7 @@ export default function Settings() {
         </ListCard>
       )}
 
-      {/* Driver */}
-      <ListCard label="Driver" collapsible summary={name.trim() || "Add your name"}>
-        <View style={{ paddingTop: 12 }}>
-          <Field label="Your name" hint="Shown on your dashboard">
-            <Input testID="set-driver-name" value={name} onChangeText={setName}
-              placeholder="e.g. Alex" returnKeyType="done"
-              onBlur={() => updateProfile({ driver_name: name.trim() || null })}
-              onSubmitEditing={() => updateProfile({ driver_name: name.trim() || null })} />
-          </Field>
-        </View>
-      </ListCard>
-
-      {/* Work type */}
-      <ListCard label="Service type" collapsible hideChevron summary={workOptions.find((o) => o.key === profile.work_type)?.label ?? ""}>
-        {WORK_TYPES.map((w, i) => (
-          <ListRow key={w.key} testID={`set-worktype-${w.key}`} icon={w.icon as any} label={workOptions[i].label}
-            right={profile.work_type === w.key ? <Ionicons name="checkmark-circle" size={22} color={colors.accent} /> : undefined}
-            onPress={() => setWorkType(w.key)} />
-        ))}
-      </ListCard>
-
-      {/* Companies you drive for */}
-      <ListCard label="Work platforms" collapsible summary={profile.platforms.length ? `${profile.platforms.length} added` : "None yet"}>
-        <View style={{ paddingVertical: 12 }}>
-          <CompanyPicker selected={profile.platforms} workType={profile.work_type}
-            onChange={(next) => {
-              const before = profile.platforms;
-              const removed = before.filter((p) => !next.includes(p));
-              updateProfile({ platforms: next });
-              if (removed.length) show(`${removed.join(", ")} removed — your records are kept`, "info", {
-                label: "Undo", onPress: () => { updateProfile({ platforms: before }); },
-              });
-            }} />
-        </View>
-      </ListCard>
-
-      {/* Minimum guarantee */}
-      <ListCard label={PAY_FEATURE} collapsible summary={payCheckSupported(profile) ? (ueEnabled(profile) ? "On" : "Off") : "Info"}>
-        {payCheckSupported(profile) ? (
-          <>
-            <ListRow label="Log delivery jobs" sub="Enter each job (Uber Eats, DoorDash, Menulog…) to check your engaged-time earnings against the legal minimum."
-              right={<Toggle testID="ue-toggle" value={ueEnabled(profile)}
-                onChange={() => updateProfile({ ue_guarantee_enabled: !ueEnabled(profile) } as any)} />} />
-            {ueEnabled(profile) ? (
-              <View style={{ paddingVertical: 12 }}>
-                <Field label="Vehicle" hint="Until 31 Dec 2026: car A$32.00, motorbike A$31.50, bicycle or e-bike A$31.30 per engaged hour. Reported 2027 rates are A$0.50 higher and still to be confirmed.">
-                  <Select testID="ue-vehicle" title="Vehicle" value={(profile as any).ue_vehicle_type || "car"}
-                    options={[{ key: "car", label: "Car" }, { key: "motorbike", label: "Motorbike" }, { key: "bicycle", label: "Bicycle" }]}
-                    onChange={(k) => updateProfile({ ue_vehicle_type: k } as any)} />
-                </Field>
-              </View>
-            ) : null}
-          </>
-        ) : (
-          <ListRow label="No automatic check for your area" sub="See the rules that apply where you drive." onPress={() => router.push("/guarantee" as any)} />
-        )}
-      </ListCard>
-
-      {/* GPS and battery (Android only — nothing else to show elsewhere) */}
-      {Platform.OS === "android" ? (
-        <ListCard label="GPS and battery" collapsible summary="Background tracking">
-          <ListRow testID="battery-optimization" label="Battery & background tracking"
-            sub="Allow GigTax to run without battery limits so tracking isn't stopped." onPress={openBatterySettings} />
-        </ListCard>
-      ) : null}
-
-      {/* Tax */}
-      <ListCard label="Tax settings" collapsible summary={taxComplete ? "Complete" : "Needs setup"} summaryColor={taxComplete ? colors.profit : colors.warm}>
-        <ListRow label="Business use (this FY)" sub="From your tagged trips — read-only" value={bizPct == null ? "—" : `${bizPct}%`} />
-        <ListRow testID="set-tax-setup" icon={taxComplete ? "checkmark-circle" : "alert-circle-outline"}
-          iconColor={taxComplete ? colors.profit : colors.warm} label="Tax setup"
-          sub={taxComplete ? "Complete — registration, method & details on file" : "Add legal name, registration status and more"}
-          onPress={() => router.push("/tax-setup" as any)} />
-        <ListRow icon={profile.country === "US" ? "git-compare-outline" : "lock-closed-outline"} iconColor={colors.dim}
-          label={profile.country === "US" ? "Standard mileage vs actual" : "Logbook method"}
-          sub={profile.country === "US"
-            ? "Compares the IRS standard mileage rate (72.5¢/mi Jan–Jun 2026, 76¢ from 1 Jul) against actual expenses and uses the larger deduction."
-            : "Cents-per-km is capped at 5,000 business km/year (88c/km FY25-26, 91c from 1 Jul 2026) — full-time drivers exceed it in weeks."} />
-      </ListCard>
-
-      <RemindersCard country={profile.country} gstRegistered={profile.registration_status === "registered"} />
-
-      {/* Vehicles */}
-      <ListCard label="Vehicles" collapsible summary={`${vehicles.length} vehicle${vehicles.length === 1 ? "" : "s"}`}>
-        {vehicles.map((v) => {
-          const active = v.id === activeVehicleId;
-          const disposed = !!v.disposal_date;
-          return (
-            <ListRow key={v.id} testID={`set-vehicle-${v.id}`} icon="car-outline" iconColor={disposed ? colors.dim : colors.accent}
-              label={v.registration || v.make_model || "Vehicle"}
-              sub={disposed ? `Disposed ${isoToAU(v.disposal_date!)} · history kept`
-                : (v.registration && v.make_model ? v.make_model : "Tap to add rego, model & odometer")}
-              value={disposed ? "Disposed" : active ? "Active" : undefined}
-              valueColor={disposed ? colors.dim : colors.profit}
-              right={!disposed && !active ? (
-                <Pressable testID={`set-vehicle-activate-${v.id}`} onPress={() => v.id && setActiveVehicle(v.id)}
-                  style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}>
-                  <AppText variant="bodySemi" color={colors.accent}>Set active</AppText>
-                </Pressable>
-              ) : undefined}
-              onPress={() => router.push(`/vehicle?id=${v.id}` as any)} />
-          );
-        })}
-        <ListRow testID="set-add-vehicle" icon="add" label="Add vehicle" onPress={() => router.push("/vehicle" as any)} />
-      </ListCard>
-
-      {/* Region & preferences */}
-      <ListCard label="Country" collapsible summary={`${countryFlag(profile.country)} ${COUNTRIES.find((c) => c.code === profile.country)?.name ?? profile.country}`}>
-        <View style={{ paddingVertical: 12 }}>
-          <View style={{ flexDirection: "row", gap: 18, marginBottom: 12 }}>
-            {COUNTRIES.filter((c) => c.active).map((c) => {
-              const on = c.code === profile.country;
-              return (
-                <Pressable key={c.code} testID={`set-country-${c.code}`} accessibilityRole="radio" accessibilityLabel={c.name}
-                  accessibilityState={{ selected: on }}
-                  onPress={() => {
-                    if (c.code === profile.country) return;
-                    updateProfile({ country: c.code as any, region: c.code === "AU" ? (profile.region || "NSW") : (c.code === "US" ? (profile.region || "CA") : null) } as any);
-                    show(`Switched to ${c.name}`, "success");
-                  }}
-                  style={{ alignItems: "center", gap: 6, paddingHorizontal: 6 }}>
-                  <AppText style={{ fontSize: 28, lineHeight: 34 }}>{countryFlag(c.code)}</AppText>
-                  <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: on ? colors.accent : colors.dim,
-                    alignItems: "center", justifyContent: "center" }}>
-                    {on ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent }} /> : null}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-          {profile.country === "US" ? (
-            <Field label="State" hint={US_NO_INCOME_TAX_STATES.includes(profile.region || "")
-              ? `${profile.region} has no state income tax. Reports estimate federal tax only.`
-              : "Reports currently estimate federal tax only."}>
-              <Select testID="set-usstate" title="State" value={profile.region || "CA"}
-                options={US_STATES.map((s) => ({ key: s, label: s }))} onChange={(r) => updateProfile({ region: r })} />
-            </Field>
-          ) : null}
-          <Field label="Week starts on" hint="Used for your weekly total, goal and insights.">
-            <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 12 }}>
-              {WEEK_DAYS.map((d) => {
-                const on = (profile.week_start ?? 0) === d.key;
-                return (
-                  <Pressable key={d.key} testID={`set-weekstart-${d.key}`} accessibilityRole="radio" accessibilityState={{ selected: on }}
-                    hitSlop={6} onPress={() => updateProfile({ week_start: d.key } as any)}
-                    style={{ width: "50%", flexDirection: "row", alignItems: "center", gap: 10 }}>
-                    <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? colors.accent : colors.dim,
-                      alignItems: "center", justifyContent: "center" }}>
-                      {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} /> : null}
-                    </View>
-                    <AppText variant="body" color={on ? colors.text : colors.dim}>{d.label}</AppText>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </Field>
-        </View>
-      </ListCard>
+      <AppText testID="group-support" variant="h2" style={{ marginTop: 12, marginBottom: 10 }}>Support</AppText>
 
       {/* Help */}
       <ListCard label="Help" collapsible>
