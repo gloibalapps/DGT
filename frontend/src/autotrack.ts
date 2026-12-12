@@ -161,7 +161,7 @@ export async function enableAutotrack(): Promise<EnableResult> {
       activityType: Location.ActivityType.AutomotiveNavigation,
       showsBackgroundLocationIndicator: false,
       foregroundService: {
-        notificationTitle: "GigTax is detecting your drive",
+        notificationTitle: "Drivers Gig Tax is detecting your drive",
         notificationBody: "Trips are logged automatically — classify them later.",
         notificationColor: "#38BDF8",
       },
@@ -264,7 +264,7 @@ const MANUAL_UPDATE_OPTIONS = {
   activityType: Location.ActivityType.AutomotiveNavigation,
   showsBackgroundLocationIndicator: true,
   foregroundService: {
-    notificationTitle: "GigTax is tracking your drive",
+    notificationTitle: "Drivers Gig Tax is tracking your drive",
     notificationBody: "Your distance is being recorded — tap to return to the app.",
     notificationColor: "#38BDF8",
   },

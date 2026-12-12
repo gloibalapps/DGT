@@ -54,7 +54,7 @@ export function useSpeech() {
     const cur = await ExpoSpeechRecognitionModule.getPermissionsAsync();
     if (cur.granted) return true;
     if (!cur.canAskAgain) {
-      Alert.alert("Microphone is off", "Turn on Microphone and Speech Recognition for GigTax in Settings to speak your jobs.",
+      Alert.alert("Microphone is off", "Turn on Microphone and Speech Recognition for Drivers Gig Tax in Settings to speak your jobs.",
         [{ text: "Not now", style: "cancel" }, { text: "Open Settings", onPress: () => Linking.openSettings() }]);
       return false;
     }

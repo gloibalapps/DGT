@@ -177,7 +177,7 @@ export default function Mileage() {
     setDist(0); startTimeRef.current = Date.now(); setGpsPhase("waiting"); setGpsAcc(null); setTracking(true);
     watchAtRef.current = Date.now();
     await startForegroundWatch();
-    if (res.backgroundOff) { show("Tracking while the app is open — keep GigTax on screen during the drive", "info"); return; }
+    if (res.backgroundOff) { show("Tracking while the app is open — keep Drivers Gig Tax on screen during the drive", "info"); return; }
     maybePromptBattery();
   };
 
@@ -189,7 +189,7 @@ export default function Mileage() {
     await storage.setItem(BATTERY_PROMPT_KEY, true);
     Alert.alert(
       "Keep drive tracking reliable",
-      "Some phones (Blackview, Xiaomi, Oppo, Samsung…) aggressively close apps in the background, which can stop your drive from being tracked. Allow GigTax to run without battery limits so your mileage keeps recording with the screen off.",
+      "Some phones (Blackview, Xiaomi, Oppo, Samsung…) aggressively close apps in the background, which can stop your drive from being tracked. Allow Drivers Gig Tax to run without battery limits so your mileage keeps recording with the screen off.",
       [
         { text: "Not now", style: "cancel" },
         { text: "Open settings", onPress: openBatterySettings },
@@ -381,7 +381,7 @@ export default function Mileage() {
             <View testID="gps-trouble" style={{ alignSelf: "stretch", marginTop: 8, padding: 12, borderRadius: 12, backgroundColor: colors.warm + "26", borderWidth: 1, borderColor: colors.warm + "66" }}>
               <AppText variant="caption" color={colors.figure} style={{ lineHeight: 17 }}>
                 {gpsPhase === "denied"
-                  ? "Location is blocked for GigTax. Open settings and allow Location (Precise, Allow all the time)."
+                  ? "Location is blocked for Drivers Gig Tax. Open settings and allow Location (Precise, Allow all the time)."
                   : `Check Location is on and set to Precise, and that you're not indoors or in a garage.${elapsedSec >= 180 ? " If it stays stuck, End drive and start again." : ""}`}
               </AppText>
               <Pressable testID="gps-open-settings" hitSlop={8} onPress={() => void Linking.openSettings()} style={{ marginTop: 6 }}>

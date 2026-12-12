@@ -231,7 +231,7 @@ export async function handle(req: Request, deps: AppDeps): Promise<Response> {
 
 async function route(method: string, path: string, url: URL, req: Request, deps: AppDeps): Promise<Response> {
   if (method === "GET" && (path === "/health" || path === "/")) return json({ status: "ok" });
-  if (method === "GET" && path === "/api/") return json({ message: "GigTax API", market: "AU" });
+  if (method === "GET" && path === "/api/") return json({ message: "Drivers Gig Tax API", market: "AU" });
   if (method === "GET" && path === "/api/auth/google/start") return json({ detail: "Method Not Allowed" }, 405);
   if (method === "POST" && path === "/api/auth/google/start") return await googleStart(req, deps);
   if (method === "GET" && path === "/api/auth/google/callback") return await googleCallback(url, deps);
@@ -501,7 +501,7 @@ async function ask(req: Request, deps: AppDeps): Promise<Response> {
   const country = String(body.country ?? "AU").toUpperCase();
   const authority = country === "US" ? "the IRS (Internal Revenue Service)" : "the ATO (Australian Taxation Office)";
   const place = country === "US" ? "the United States" : "Australia";
-  const system = `You are the GigTax Assistant, a tax helper for gig-economy rideshare and delivery drivers in ${place}. You answer questions using ONLY the VERIFIED KNOWLEDGE BASE below, which is based on ${authority} guidance.\n\nSTRICT RULES:\n1. Use ONLY the facts in the VERIFIED KNOWLEDGE BASE. Never use outside knowledge, never guess, never browse the web.\n2. If the answer is not covered by the knowledge base, say clearly: "That's not in my verified ${authority} sources — please check with a registered tax professional." Do not attempt an answer from general knowledge.\n3. When you state a rule or rate, mention the section it came from (e.g. "cents-per-km method") and the year for any rate, and note that rates are updated each year.\n4. Focus on what IS and what is NOT claimable/deductible. Be concise, plain-English, and practical.\n5. Never invent dollar figures for the driver's personal return. This is general guidance, not personal tax advice; remind them to confirm with a registered tax agent before lodging/filing.\n6. Keep answers short (a few sentences or a short bullet list). Do not output JSON or markdown headers.\n\n=== VERIFIED KNOWLEDGE BASE (your ONLY source of truth) ===\n${kbFor(country)}\n=== END KNOWLEDGE BASE ===`;
+  const system = `You are the Drivers Gig Tax Assistant, a tax helper for gig-economy rideshare and delivery drivers in ${place}. You answer questions using ONLY the VERIFIED KNOWLEDGE BASE below, which is based on ${authority} guidance.\n\nSTRICT RULES:\n1. Use ONLY the facts in the VERIFIED KNOWLEDGE BASE. Never use outside knowledge, never guess, never browse the web.\n2. If the answer is not covered by the knowledge base, say clearly: "That's not in my verified ${authority} sources — please check with a registered tax professional." Do not attempt an answer from general knowledge.\n3. When you state a rule or rate, mention the section it came from (e.g. "cents-per-km method") and the year for any rate, and note that rates are updated each year.\n4. Focus on what IS and what is NOT claimable/deductible. Be concise, plain-English, and practical.\n5. Never invent dollar figures for the driver's personal return. This is general guidance, not personal tax advice; remind them to confirm with a registered tax agent before lodging/filing.\n6. Keep answers short (a few sentences or a short bullet list). Do not output JSON or markdown headers.\n\n=== VERIFIED KNOWLEDGE BASE (your ONLY source of truth) ===\n${kbFor(country)}\n=== END KNOWLEDGE BASE ===`;
   let transcript = "";
   for (const m of ((body.history as Doc[]) ?? []).slice(-6)) {
     const role = m.role === "user" ? "Driver" : "Assistant";
@@ -1229,7 +1229,7 @@ async function calcRoute(method: string, path: string, url: URL, req: Request, d
     const start = tax.parseDate(String(rep.period_start));
     const end = tax.parseDate(String(rep.period_end));
     const inP = (row: Doc) => { const d = tax.parseDate(String(row.date)); return d >= start && d < end; };
-    const lines: unknown[][] = [["GigTax export", rep.period_label], [], ["Type", "Date", "Description", "Category/Platform", "Amount (AUD)", "Tax treatment"]];
+    const lines: unknown[][] = [["Drivers Gig Tax export", rep.period_label], [], ["Type", "Date", "Description", "Category/Platform", "Amount (AUD)", "Tax treatment"]];
     for (const i of income) if (inP(i)) lines.push(["Income", i.date, i.note || "", i.platform || "", Number(i.amount).toFixed(2), i.tax_treatment ?? "inclusive"]);
     for (const e of expenses) if (inP(e)) lines.push(["Expense", e.date, e.merchant || "", e.category ?? "", `-${Number(e.amount).toFixed(2)}`, e.tax_treatment ?? "inclusive"]);
     for (const t of trips) if (inP(t)) lines.push(["Trip", t.date, t.note || "", t.type ?? "business", `${t.distance_km} km`, ""]);
@@ -1248,7 +1248,7 @@ async function calcRoute(method: string, path: string, url: URL, req: Request, d
   const mc = tm.method_comparison as Doc;
   const odo = tm.odometer as Doc;
   const lines: unknown[][] = [
-    ["GigTax — Motor Vehicle Report", `FY ${fy.label}`], [],
+    ["Drivers Gig Tax — Motor Vehicle Report", `FY ${fy.label}`], [],
     ["Vehicle", v.make_model || ""], ["Registration", v.registration || ""], ["Year", v.year || ""], ["Fuel type", v.fuel_type || ""],
     ["Opening odometer", odo.opening || ""], ["Closing odometer", odo.closing || ""], ["Odometer kilometres", odo.odometer_km || ""], ["GPS kilometres", odo.gps_km], [],
     ["Total kilometres (FY)", fy.total_km], ["Business kilometres (FY)", fy.business_km], ["Private kilometres (FY)", fy.private_km], ["Business-use %", fy.business_pct], [],

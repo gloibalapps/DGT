@@ -26,7 +26,7 @@ Deno.test("router health and api root", async () => {
   assertEquals((await call(d, "/health")).status, 200);
   const root = await call(d, "/api/");
   assertEquals(root.status, 200);
-  assertEquals((await root.json()).message, "GigTax API");
+  assertEquals((await root.json()).message, "Drivers Gig Tax API");
 });
 
 Deno.test("routes match the function slug and the full gateway prefix", async () => {
@@ -39,7 +39,7 @@ Deno.test("routes match the function slug and the full gateway prefix", async ()
   for (const path of ["/api/api/", "/functions/v1/api/api/"]) {
     const res = await call(d, path);
     assertEquals(res.status, 200, path);
-    assertEquals((await res.json()).message, "GigTax API");
+    assertEquals((await res.json()).message, "Drivers Gig Tax API");
   }
   for (const path of ["/api/api/auth/me", "/functions/v1/api/api/auth/me", "/api/auth/me"]) {
     const res = await call(d, path);

@@ -115,7 +115,7 @@ export function accountantPackHtml(profile: Rec, trips: Rec[], income: Rec[], ex
 <header>
   <h1>Accountant pack</h1>
   <div class="meta"><b>${esc(name || "Driver")}</b>${profile.abn ? ` · ABN ${esc(profile.abn)}` : ""}${!us && profile.registration_status === "registered" ? " · GST registered" : ""}</div>
-  <div class="meta">Period: <b>${esc(rep.period_label)}</b> · Prepared ${fmtD(tax.iso(tax.taxToday()))} with Drivers GigTax</div>
+  <div class="meta">Period: <b>${esc(rep.period_label)}</b> · Prepared ${fmtD(tax.iso(tax.taxToday()))} with Drivers Gig Tax</div>
 </header>
 
 <h2>Summary</h2>
@@ -146,6 +146,6 @@ ${table(["Date", "Merchant", "Category", "Vehicle", "Receipt", "Amount"], pExp.m
 <h2>Trips (${pTrips.length})</h2>
 ${table(["Date", "From → To", "Type", "Purpose", `Distance (${unit})`], pTrips.map((t) => [fmtD(t.date), [t.from_label, t.to_label].filter(Boolean).join(" → "), t.type === "personal" ? "Private" : t.type === "mixed" ? `Mixed ${t.business_pct ?? 50}%` : "Business", t.purpose || "", Number(t.distance_km ?? 0).toFixed(1)]), [4])}
 
-<p class="note">Figures are estimates prepared from records the driver entered in Drivers GigTax. They are not tax advice. Check against source records (receipts, platform statements) before lodging. ${us ? "Estimated tax uses current IRS rates for a single filer." : "Estimated tax uses current ATO resident rates including the Medicare levy."}</p>
+<p class="note">Figures are estimates prepared from records the driver entered in Drivers Gig Tax. They are not tax advice. Check against source records (receipts, platform statements) before lodging. ${us ? "Estimated tax uses current IRS rates for a single filer." : "Estimated tax uses current ATO resident rates including the Medicare levy."}</p>
 </body></html>`;
 }

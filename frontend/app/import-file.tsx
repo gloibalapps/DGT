@@ -128,7 +128,7 @@ export default function ImportFile() {
           </Field>
           <SecondaryButton testID="import-pick" icon="document-outline" label={fileName ? "Choose a different file" : "Choose CSV file"} onPress={pick} disabled={busy} />
           <AppText variant="caption" color={colors.dim} style={{ marginTop: 8 }}>
-            Works with CSV files from other apps, a spreadsheet saved as CSV, or your own GigTax export. Dates can be {us ? "MM/DD/YYYY" : "DD/MM/YYYY"} or YYYY-MM-DD. Rows already in GigTax are skipped.
+            Works with CSV files from other apps, a spreadsheet saved as CSV, or your own Drivers Gig Tax export. Dates can be {us ? "MM/DD/YYYY" : "DD/MM/YYYY"} or YYYY-MM-DD. Rows already in Drivers Gig Tax are skipped.
           </AppText>
         </Card>
 
@@ -143,7 +143,7 @@ export default function ImportFile() {
               <>
                 <AppText testID="import-summary" variant="body">
                   {fresh.length} {label} ready to import
-                  {dupes.size ? ` · ${dupes.size} already in GigTax` : ""}
+                  {dupes.size ? ` · ${dupes.size} already in Drivers Gig Tax` : ""}
                   {parsed.skipped.length ? ` · ${parsed.skipped.length} skipped` : ""}
                 </AppText>
                 {preview.map((r, i) => (

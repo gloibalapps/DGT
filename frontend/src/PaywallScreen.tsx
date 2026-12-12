@@ -103,7 +103,7 @@ export default function PaywallScreen({ gate = false, expired = false, onContinu
             <Image source={require("@/assets/images/logo-neon.png")}
               style={{ width: 88, height: 88, borderRadius: 22, marginBottom: 16 }} contentFit="cover" />
             <AppText style={{ fontFamily: FONT.display, fontSize: 38, color: colors.text }}>
-              GigTax
+              Drivers Gig Tax
             </AppText>
             <AppText variant="body" color={colors.dim} style={{ textAlign: "center", marginTop: 6, maxWidth: 300, lineHeight: 21 }}>
               Everything you need to track income, mileage and tax — in one place.
@@ -136,7 +136,7 @@ export default function PaywallScreen({ gate = false, expired = false, onContinu
             <View style={{ marginTop: 24, padding: 16, borderRadius: 16, backgroundColor: colors.surface,
               borderWidth: 1, borderColor: colors.profit, flexDirection: "row", alignItems: "center" }}>
               <Ionicons name="checkmark-circle" size={22} color={colors.profit} style={{ marginRight: 10 }} />
-              <AppText variant="bodySemi" color={colors.text}>You’re subscribed to GigTax.</AppText>
+              <AppText variant="bodySemi" color={colors.text}>You’re subscribed to Drivers Gig Tax.</AppText>
             </View>
           ) : null}
 

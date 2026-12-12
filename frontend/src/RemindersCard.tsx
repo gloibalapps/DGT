@@ -21,7 +21,7 @@ export default function RemindersCard({ country, gstRegistered }: { country: str
     setPrefs(p);
     await setReminderPrefs(p);
     if (v && Platform.OS !== "web" && !(await ensureNotificationPermission(true))) {
-      show("Turn on notifications for GigTax in your phone settings to get reminders", "info");
+      show("Turn on notifications for Drivers Gig Tax in your phone settings to get reminders", "info");
     }
     await syncReminders(country, gstRegistered, false);
   };
