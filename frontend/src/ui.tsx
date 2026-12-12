@@ -256,8 +256,8 @@ export function HeroCard({ label, value, symbol = "$", valueColor, children, tes
 
 // ---------------------------------------------------------------- Stat tile
 // Small colour-coded figure tile (green income, red expense, purple tax, blue drive, orange reports).
-export function StatTile({ label, value, tone, icon, testID, style }:
-  { label: string; value: string; tone: string; icon?: any; testID?: string; style?: any }) {
+export function StatTile({ label, value, tone, icon, testID, style, unit, size }:
+  { label: string; value: string; tone: string; icon?: any; testID?: string; style?: any; unit?: string; size?: number }) {
   const { colors } = useTheme();
   return (
     <View testID={testID} style={[{
@@ -270,7 +270,8 @@ export function StatTile({ label, value, tone, icon, testID, style }:
         <AppText variant="caption" color={colors.figure} numberOfLines={1} style={{ flexShrink: 1, textAlign: "center" }}>{label}</AppText>
       </View>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}
-        style={{ fontFamily: FONT.dash, fontSize: 28, lineHeight: 34, textAlign: "center", color: colors.figure, fontVariant: ["tabular-nums"], letterSpacing: -0.3, maxWidth: "100%" }}>{value}</Text>
+        style={{ fontFamily: FONT.dash, fontSize: size || 28, lineHeight: (size || 28) + 6, textAlign: "center", color: colors.figure, fontVariant: ["tabular-nums"], letterSpacing: -0.3, maxWidth: "100%" }}>{value}</Text>
+      {unit ? <AppText variant="caption" color={colors.figure} numberOfLines={1} style={{ marginTop: 2, textAlign: "center" }}>{unit}</AppText> : null}
     </View>
   );
 }
