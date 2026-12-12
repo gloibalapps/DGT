@@ -216,7 +216,7 @@ export default function Settings() {
   const backupStale = staleRaw && !backupBusy;
 
   return (
-    <Screen header={<ScreenHeader title="" />} scroll>
+    <Screen header={<ScreenHeader title="" />} scroll headerScrolls>
       {/* Account */}
       {user ? (
         <ListCard label="Account" collapsible summary={user.email}>

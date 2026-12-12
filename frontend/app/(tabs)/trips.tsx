@@ -294,7 +294,7 @@ export default function Mileage() {
   return (
     <Screen
       header={<ScreenHeader title="" />}
-      scroll
+      scroll headerScrolls
       refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.accent}
         onRefresh={() => { setRefreshing(true); load(); }} />}
     >

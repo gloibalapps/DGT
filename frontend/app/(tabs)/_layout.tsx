@@ -4,7 +4,8 @@ import * as Notifications from "expo-notifications";
 import { useStore } from "@/src/store";
 import { syncReminders } from "@/src/reminders";
 import { Text, View, Platform } from "react-native";
-import TrialBanner from "@/src/TrialBanner";
+import TrialBanner, { useTrialBannerText } from "@/src/TrialBanner";
+import { BannerOnContext } from "@/src/bannerContext";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme, FONT } from "@/src/theme";
@@ -50,7 +51,9 @@ export default function TabsLayout() {
   }, [router]);
   // 72px bar plus the device's bottom inset (Android nav bar / iOS home indicator).
   const bottomInset = insets.bottom;
+  const bannerOn = !!useTrialBannerText();
   return (
+    <BannerOnContext.Provider value={bannerOn}>
     <View style={{ flex: 1 }}>
     <TrialBanner />
     <Tabs
@@ -85,5 +88,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="settings" options={{ title: "Profile", tabBarButtonTestID: "tab-settings" }} />
     </Tabs>
     </View>
+    </BannerOnContext.Provider>
   );
 }

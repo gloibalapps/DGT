@@ -6,7 +6,8 @@ import {
   Text, TextProps, View, ViewProps, Pressable, StyleSheet, ScrollView,
   ActivityIndicator, TextInput, TextInputProps, Platform, Modal, useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useBannerOn } from "@/src/bannerContext";
 import { Ionicons } from "@expo/vector-icons";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { Calendar } from "react-native-calendars";
@@ -78,21 +79,31 @@ export function Money({ value, symbol = "$", size = 30, color, signed = false, s
 }
 
 // ---------------------------------------------------------------- Screen
-export function Screen({ children, header, scroll = false, refreshControl }:
-  { children: React.ReactNode; header?: React.ReactNode; scroll?: boolean; refreshControl?: any }) {
+export function Screen({ children, header, scroll = false, refreshControl, headerScrolls = false }:
+  { children: React.ReactNode; header?: React.ReactNode; scroll?: boolean; refreshControl?: any; headerScrolls?: boolean }) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const bannerOn = useBannerOn();
+  // The trial banner already covers the status bar, so no second top inset under it.
+  const topInset = bannerOn ? 0 : insets.top;
+  const scrollAway = scroll && headerScrolls;
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <SafeAreaView edges={["top"]} style={{ backgroundColor: colors.bg }}>
-        {header}
-      </SafeAreaView>
+      {scrollAway ? (
+        <View style={{ height: topInset, backgroundColor: colors.bg }} />
+      ) : (
+        <View style={{ paddingTop: topInset, backgroundColor: colors.bg }}>
+          {header}
+        </View>
+      )}
       {scroll ? (
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+          contentContainerStyle={{ padding: 20, paddingTop: scrollAway ? 0 : 20, paddingBottom: 40 }}
           showsVerticalScrollIndicator={false}
           refreshControl={refreshControl}
         >
+          {scrollAway ? <View style={{ marginHorizontal: -20 }}>{header}</View> : null}
           {children}
         </ScrollView>
       ) : (
@@ -122,7 +133,7 @@ export function ScreenHeader({ title, right }:
   const { colors } = useTheme();
   const { profile } = useStore();
   return (
-    <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, minHeight: 52,
+    <View style={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 6, minHeight: 40,
       flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
       <View style={{ flex: 1 }}>
         {title ? <AppText variant="title" numberOfLines={1}>{title}</AppText>
