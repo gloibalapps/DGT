@@ -96,7 +96,7 @@ export default function Manual() {
         "Add every company you drive or deliver for — pick from the quick-add list or type any name, such as your own taxi or courier company.",
         "Say how you work with each one: through the app, or subcontracted to a company (and whether you invoice them with your ABN). Then add your vehicle details.",
         "Picked up a new platform later? Add it under Profile \u2192 Work platforms.",
-        "You can change any of this later in the Profile tab. It is grouped as Account, Driving, Tax & data and Support.",
+        "You can change any of this later in the Profile tab. It is grouped as Account (sign-in, subscription, backups), Driving, Tax, General and Account management.",
       ],
     },
     {
