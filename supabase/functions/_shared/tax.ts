@@ -651,17 +651,25 @@ export function moneyOverview(profile: Rec, trips: Rec[], incomes: Rec[], expens
   const jar = taxJar(profile, yearReport, ref);
   const ytdNet = yearReport.net_profit;
   const ytdTax = jar.set_aside;
-  const eff = Math.min(Math.max(ytdNet > 0 ? ytdTax / ytdNet : 0, 0), 0.6);
+  const ytdIncomeTax = country === "US" ? ytdTax : num((jar.components as Rec[]).find((c) => c.label === "Income tax (est.)")?.amount ?? ytdTax);
+  const eff = Math.min(Math.max(ytdNet > 0 ? ytdIncomeTax / ytdNet : 0, 0), 0.6);
+  const gstFor = (r: Date) => {
+    if (country === "US") return 0;
+    const rep = computeReport(profile, trips, incomes, expenses, period === "today" ? "day" : period, r, vehicles);
+    return rep.show_bas ? Math.max(0, rep.bas.net_gst) : 0;
+  };
   const vehList = vehicles && vehicles.length ? vehicles : [{ id: "__default__", recurring_payment: profile.recurring_payment }];
   const rentFor = (s: Date, e: Date) => pyRound(vehList.reduce((a, v) => a + recurringOwed(v.recurring_payment, s, e, ref, vehEnd(v)), 0), 2);
-  const core = (s: Date, e: Date) => {
+  const core = (s: Date, e: Date, gstAmt = 0) => {
     const gross = incomes.filter((i) => inPeriod(i, s, e)).reduce((a, i) => a + num(i.amount), 0);
     const exp = expenses.filter((x) => inPeriod(x, s, e)).reduce((a, x) => a + num(x.amount), 0) + rentFor(s, e);
     const profit = gross - exp;
-    const tax = Math.max(0, profit) * eff;
-    return [pyRound(gross, 2), pyRound(exp, 2), pyRound(profit, 2), pyRound(tax, 2), pyRound(profit - tax, 2)] as const;
+    const incTax = Math.max(0, profit) * eff;
+    const tax = incTax + gstAmt;
+    return [pyRound(gross, 2), pyRound(exp, 2), pyRound(profit, 2), pyRound(tax, 2), pyRound(profit - tax, 2), pyRound(incTax, 2)] as const;
   };
-  const [gross, expensesTotal, profitBeforeTax, estimatedTax, moneyAfterTax] = core(start, end);
+  const gstNow = pyRound(gstFor(ref), 2);
+  const [gross, expensesTotal, profitBeforeTax, estimatedTax, moneyAfterTax, incomeTaxNow] = core(start, end, gstNow);
   const recurringRent = rentFor(start, end);
   const bizKm = pyRound(trips.filter((t) => inPeriod(t, start, end)).reduce((a, t) => a + tripBusinessKm(t), 0), 2);
   const hours = pyRound(shifts.filter((s) => inPeriod(s, start, end)).reduce((a, s) => a + num(s.hours), 0), 2);
@@ -737,18 +745,18 @@ export function moneyOverview(profile: Rec, trips: Rec[], incomes: Rec[], expens
   const setAside = num(profile.tax_set_aside);
   const position = pyRound(setAside - ytdTax, 2);
   const [ps, pe] = period === "today" || period === "day" ? [addDays(ref, -1), ref] : periodRange(period, addDays(periodRange(period, ref, country, weekStart)[0], -1), country, weekStart);
-  const prev = core(ps, pe)[4];
+  const prev = core(ps, pe, gstFor(ps))[4];
   const trend = Math.abs(prev) > 0.01 ? pyRound((moneyAfterTax - prev) / Math.abs(prev) * 100, 1) : null;
   return {
     period, period_label: period === "today" ? fmtFull(start) : fmtPeriodLabel(period, start, end, country),
     period_start: iso(start), symbol: "$", distance_unit: country === "US" ? "mi" : "km", country,
-    money_now: { take_home: moneyAfterTax, gross, expenses: expensesTotal, recurring_rent: recurringRent, estimated_tax: estimatedTax, profit_before_tax: profitBeforeTax, keep_rate: gross > 0 ? pyRound(moneyAfterTax / gross * 100, 1) : null, effective_tax_rate: pyRound(eff * 100, 1) },
+    money_now: { take_home: moneyAfterTax, gross, expenses: expensesTotal, recurring_rent: recurringRent, estimated_tax: estimatedTax, income_tax: incomeTaxNow, gst_to_remit: gstNow, profit_before_tax: profitBeforeTax, keep_rate: gross > 0 ? pyRound(moneyAfterTax / gross * 100, 1) : null, effective_tax_rate: pyRound(eff * 100, 1) },
     performance: { hours, active_hours: activeHours, utilisation: hours > 0 && activeHours > 0 ? pyRound(activeHours / hours * 100, 1) : null, km: bizKm, gross_per_hour: hours > 0 ? pyRound(gross / hours, 2) : null, real_per_hour: hours > 0 ? pyRound(moneyAfterTax / hours, 2) : null, active_per_hour: activeHours > 0 ? pyRound(gross / activeHours, 2) : null, real_active_per_hour: activeHours > 0 ? pyRound(moneyAfterTax / activeHours, 2) : null, per_km: bizKm > 0 ? pyRound(gross / bizKm, 2) : null, cost_per_km: bizKm > 0 ? pyRound(expensesTotal / bizKm, 2) : null, profit_per_km: bizKm > 0 ? pyRound(profitBeforeTax / bizKm, 2) : null, by_platform: byPlatform },
     where, intel_label: period === "today" ? "last 30 days" : (PERIOD_WORD[period] ?? "this period"),
     best_day: bestDay, worst_day: worstDay, best_platform: bestPlatform, platform_metric: platformMetric,
     platforms: platforms.slice().sort((a, b) => b.income - a.income),
     deductions: { total: yearReport.total_deductions, breakdown, estimated_tax_impact: pyRound(yearReport.total_deductions * eff, 2), tax_year_label: jar.tax_year_label },
-    tax_position: { owed_ytd: pyRound(ytdTax, 2), set_aside: pyRound(setAside, 2), position, status: position >= 0 ? "ahead" : "behind", recommend_rate: jar.rate_pct, tax_year_label: jar.tax_year_label },
+    tax_position: { owed_ytd: pyRound(ytdTax, 2), set_aside: pyRound(setAside, 2), position, status: position >= 0 ? "ahead" : "behind", recommend_rate: jar.rate_pct, components: jar.components, tax_year_label: jar.tax_year_label },
     trend_pct: trend, prev_take_home: pyRound(prev, 2),
   };
 }

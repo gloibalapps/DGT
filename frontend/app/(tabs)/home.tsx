@@ -230,7 +230,8 @@ export default function Money_() {
             <Ionicons name="wallet-outline" size={18} color={colors.tax} />
           </View>
           <View style={{ flex: 1 }}>
-            <AppText variant="bodySemi">{`Put aside ${fmtMoney(mn.estimated_tax, symbol)} for tax`}</AppText>
+            <AppText variant="bodySemi">{mn.gst_to_remit > 0 ? `Put aside ${fmtMoney(mn.estimated_tax, symbol)} for tax & BAS` : `Put aside ${fmtMoney(mn.estimated_tax, symbol)} for tax`}</AppText>
+            {mn.gst_to_remit > 0 ? <AppText variant="caption" color={colors.figure}>{`${fmtMoney(mn.income_tax, symbol)} income tax + ${fmtMoney(mn.gst_to_remit, symbol)} GST for your BAS`}</AppText> : null}
             <AppText variant="caption" color={colors.figure}>
               {`${SET_ASIDE_WORD[period] || "This period"}${mn.gross > 0 ? ` · ${Math.round(mn.estimated_tax / mn.gross * 100)}% of earnings` : ""} · move it to a savings account`}
             </AppText>
