@@ -393,7 +393,7 @@ export default function Mileage() {
         </Card>
       ) : (
         <View style={{ flexDirection: "row", gap: 12, marginBottom: 16 }}>
-          <PrimaryButton testID="gps-start" label="Start live GPS drive" icon="navigate-outline" style={{ flex: 1 }}
+          <PrimaryButton testID="gps-start" label="Start live GPS drive" icon="navigate-outline" style={{ flex: 2 }}
             onPress={startShift} />
           <SecondaryButton testID="trips-add" label="Add trip" icon="add" style={{ flex: 1 }}
             onPress={() => router.push({ pathname: "/entry" as any, params: { type: "trip" } })} />
@@ -445,7 +445,7 @@ export default function Mileage() {
             <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
               <StatTile label="Business" value={biz.toFixed(1)} unit={unit} size={26} tone={colors.accent} icon="briefcase-outline" />
               <StatTile label="Private" value={priv.toFixed(1)} unit={unit} size={26} tone={colors.dim} icon="person-outline" />
-              <StatTile label="Business use" value={`${pct}%`} unit="of driving" size={26} tone={colors.accent} icon="pie-chart-outline" />
+              <StatTile label="Use" value={`${pct}%`} unit="business use" size={26} tone={colors.accent} icon="pie-chart-outline" />
             </View>
             {tracking ? (
               <AppText variant="caption" color={colors.dim} style={{ textAlign: "center", marginBottom: 16, marginTop: -6 }}>
