@@ -3,7 +3,7 @@ import { View, Pressable, RefreshControl } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 
-import { useTheme, solid, tint } from "@/src/theme";
+import { useTheme, FONT, solid, tint } from "@/src/theme";
 import { useStore } from "@/src/store";
 import { api } from "@/src/api";
 import { snapshot, restore } from "@/src/undo";
@@ -217,10 +217,22 @@ export default function Money_() {
         </AppText>
       </HeroCard>
 
-      <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
-        <StatTile testID="money-gross" label="Earnings" value={fmtMoney(mn.gross, symbol)} tone={colors.profit} icon="trending-up" />
-        <StatTile testID="money-expenses" label="Expenses" value={fmtMoney(-mn.expenses, symbol)} tone={colors.loss} icon="trending-down" />
-        <StatTile testID="money-tax" label="Est. tax" value={fmtMoney(-mn.estimated_tax, symbol)} tone={colors.tax} icon="receipt-outline" />
+      <View style={{ borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, marginBottom: 16, paddingHorizontal: 14 }}>
+        {([
+          ["money-gross", "Earnings", fmtMoney(mn.gross, symbol), colors.profit, "trending-up"],
+          ["money-expenses", "Expenses", fmtMoney(-mn.expenses, symbol), colors.loss, "trending-down"],
+          ["money-tax", mn.gst_to_remit > 0 ? "Est. tax & GST" : "Est. tax", fmtMoney(-mn.estimated_tax, symbol), colors.tax, "receipt-outline"],
+        ] as const).map(([id, label, val, tone, icon], i) => (
+          <View key={id} testID={id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12,
+            borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+            <View style={{ width: 32, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: tint(tone, 0.18) }}>
+              <Ionicons name={icon as any} size={16} color={tone} />
+            </View>
+            <AppText variant="bodySemi" color={colors.figure} style={{ flex: 1 }}>{label}</AppText>
+            <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+              style={{ fontFamily: FONT.dash, fontSize: 22, lineHeight: 28, color: colors.figure, fontVariant: ["tabular-nums"], letterSpacing: -0.3, maxWidth: "60%" }}>{val}</AppText>
+          </View>
+        ))}
       </View>
 
       {mn.estimated_tax > 0 ? (
